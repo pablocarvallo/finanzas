@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -321,11 +321,14 @@ function liderVista(c, movs, hoy) {
 /* ---------- Ingresos y gastos del mes ---------- */
 // Ingresos: los anotados a mano (cuenta «flujo», tipo ingreso). Gastos: lo que salió de FAN y de Copec (compras,
 // giros y cargos, menos las devoluciones de compras anuladas), más las transferencias a otras personas (avisos del
-// Banco de Chile; las que van a una cuenta propia no llegan) y los gastos anotados a mano. Master y LiderBCI no
-// cuentan: son tarjetas de crédito (lo que se gasta con ellas sale cuando se paga la tarjeta). Los depósitos en FAN y
-// los abonos a Copec tampoco son ingresos: son dinero que se mueve entre cuentas propias.
+// Banco de Chile; las que van a una cuenta propia no llegan), los pagos de tarjeta y los gastos anotados a mano. Las
+// compras con Master y LiderBCI no cuentan: son tarjetas de crédito, y lo que se gasta con ellas sale cuando se paga
+// la tarjeta. Pagos de tarjeta: los pagos de Master (tipo «pago», por aviso o a mano) y los gastos con «tarjeta» (el
+// pago en dólares de Master o el de otra tarjeta, que llegan por aviso). Los depósitos en FAN y los abonos a Copec no
+// son ingresos: son dinero que se mueve entre cuentas propias.
 // Disponible = ingresos − gastos.
-export const FUENTES_GASTO = ['fan', 'copec', 'transferencias', 'otros'];
+export const FUENTES_GASTO = ['fan', 'copec', 'transferencias', 'tarjetas', 'otros'];
+export const esPagoTarjeta = (m) => !!m && ((m.cuenta === 'master' && m.tipo === 'pago') || (m.cuenta === 'flujo' && m.tipo === 'gasto' && !!m.tarjeta));
 export function flujoMes(cs, movs, ym) {
   const fan = cuenta(cs, 'fan') || {};
   const delMes = movs.filter((m) => m && esFecha(m.fecha) && mesDe(m) === ym);
@@ -334,11 +337,12 @@ export function flujoMes(cs, movs, ym) {
   const neto = (l) => l.reduce((s, m) => s + (SALIDAS.includes(m.tipo) ? m.monto : m.tipo === 'devolucion' ? -m.monto : 0), 0);
   const flujo = delMes.filter((m) => m.cuenta === 'flujo');
   const de = (tipo) => ordenar(flujo.filter((m) => m.tipo === tipo));
-  const ingresos = de('ingreso'), transferencias = de('transferencia'), otros = de('gasto');
+  const ingresos = de('ingreso'), transferencias = de('transferencia'), otros = de('gasto').filter((m) => !m.tarjeta);
+  const tarjetas = ordenar(delMes.filter(esPagoTarjeta));
   const suma = (l) => l.reduce((s, m) => s + m.monto, 0);
-  const partes = { fan: neto(deFan), copec: neto(delMes.filter((m) => m.cuenta === 'copec')), transferencias: suma(transferencias), otros: suma(otros) };
+  const partes = { fan: neto(deFan), copec: neto(delMes.filter((m) => m.cuenta === 'copec')), transferencias: suma(transferencias), tarjetas: suma(tarjetas), otros: suma(otros) };
   const gastos = FUENTES_GASTO.reduce((s, k) => s + partes[k], 0), totalIngresos = suma(ingresos);
-  return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, lista: { ingresos, transferencias, otros } };
+  return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, lista: { ingresos, transferencias, tarjetas, otros } };
 }
 
 export function estadoCuentas(cs, movs, hoy) {

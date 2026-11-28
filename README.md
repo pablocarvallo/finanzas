@@ -55,9 +55,11 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
 - Pagos: avisa los pendientes de inicio de mes desde el día 5 y los de mitad de mes desde el 20.
 - Mesadas: lo entregado en el mes se ve en el Resumen.
 - Ingresos y gastos del mes (`flujoMes`): ingresos = los anotados a mano; gastos = lo que salió de FAN (de su cuenta) y
-  de Copec, menos las devoluciones, + las transferencias a otras personas + los gastos anotados a mano. Master y LiderBCI
-  no cuentan (tarjetas de crédito), ni los depósitos en FAN, los abonos a Copec o las transferencias a cuentas propias
-  (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte: se pagan por
+  de Copec, menos las devoluciones, + las transferencias a otras personas + los pagos de tarjeta + los gastos anotados a
+  mano. Las compras con Master y LiderBCI no cuentan (tarjetas de crédito): cuenta el pago de Master, que llega con el
+  comprobante de pago del banco y queda como `pago` de Master (baja el utilizado y lo que falta por pagar); el pago en
+  dólares, que Master no lleva, llega como gasto con `tarjeta`. Tampoco cuentan los depósitos en FAN, los abonos a
+  Copec ni las transferencias a cuentas propias (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte: se pagan por
   transferencia, que ya cuenta como gasto.
 - Mesadas por transferencia: en `mesadas.json`, `destinatarios` ({ CLAVE: { nombre, hija } }, hija '' si no es mesada)
   dice de quién es cada destinatario; el aporte de una transferencia lleva `origen: "transferencia"` y `mov` (id del

@@ -321,6 +321,9 @@ test('Ingresos y gastos del mes: FAN y Copec, transferencias y lo anotado a mano
     m({ id: 'c3', cuenta: 'copec', tipo: 'devolucion', fecha: '2026-11-09', monto: 1200 }),                       // compra anulada
     m({ id: 'c4', cuenta: 'copec', tipo: 'abono', fecha: '2026-11-10', monto: 50000, origen: 'manual' }),         // no es ingreso
     m({ id: 'm1', cuenta: 'master', tipo: 'compra', fecha: '2026-11-11', monto: 80000, cuotas: 1 }),
+    m({ id: 'm2', cuenta: 'master', tipo: 'pago', fecha: '2026-11-15', monto: 300000, comercio: 'Pago de la tarjeta' }),           // pago de la tarjeta: gasto
+    m({ id: 'm3', cuenta: 'master', tipo: 'abono', fecha: '2026-11-16', monto: 9000, origen: 'manual' }),                         // devolución en la tarjeta: no
+    m({ id: 'u1', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-15', monto: 52937, comercio: 'Pago en dólares ****9908', tarjeta: '9908' }),
     m({ id: 'l1', cuenta: 'liderbci', tipo: 'compra', fecha: '2026-11-12', monto: 40000, origen: 'manual' }),
     m({ id: 't1', cuenta: 'flujo', tipo: 'transferencia', fecha: '2026-11-13', monto: 20000, comercio: 'Ana Soto' }),
     m({ id: 'g1', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-14', monto: 7000, comercio: 'Feria', origen: 'manual' }),
@@ -329,10 +332,11 @@ test('Ingresos y gastos del mes: FAN y Copec, transferencias y lo anotado a mano
     m({ id: 'i3', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-12-01', monto: 1500000, comercio: 'Sueldo', origen: 'manual' }), // otro mes
   ];
   const r = F.flujoMes(cs, movs, '2026-11');
-  assert.deepEqual(r.partes, { fan: 30000, copec: 3000, transferencias: 20000, otros: 7000 });
-  assert.equal(r.gastos, 60000);
+  assert.deepEqual(r.partes, { fan: 30000, copec: 3000, transferencias: 20000, tarjetas: 352937, otros: 7000 });
+  assert.equal(r.gastos, 412937);
   assert.equal(r.ingresos, 1600000);
-  assert.equal(r.disponible, 1540000);
+  assert.equal(r.disponible, 1187063);
+  assert.deepEqual(r.lista.tarjetas.map((x) => x.id).sort(), ['m2', 'u1']);
   assert.deepEqual(r.lista.ingresos.map((x) => x.id), ['i2', 'i1']);   // el más nuevo primero
   assert.deepEqual(r.lista.transferencias.map((x) => x.id), ['t1']);
   assert.deepEqual(r.lista.otros.map((x) => x.id), ['g1']);
