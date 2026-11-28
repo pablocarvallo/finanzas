@@ -6,8 +6,9 @@ Mis créditos.
 
 ## Pestañas
 
-- **Resumen**: las cuatro cuentas con su total, avisos, mesadas y créditos, y los últimos movimientos. Desde ahí se
-  abren Mesadas y Mis créditos.
+- **Resumen**: arriba, ingresos, gastos y disponible del mes, con los botones «Ingreso» y «Gasto» para anotarlos (al
+  tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores); después, las cuatro cuentas con su
+  total, avisos, mesadas y créditos, y los últimos movimientos. Desde ahí se abren Mesadas y Mis créditos.
 - **Cuentas**: FAN, Master, LiderBCI y Copec con su saldo, utilizado o total del periodo y movimientos. Master se lleva
   como el estado de cuenta del banco (ver «Master» más abajo). LiderBCI: al tocar «Puntos» en el recuadro se abre su
   detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida.
@@ -31,7 +32,8 @@ En el repositorio privado pablocarvallo/datos, a través de domesticas-api con l
   `facturaciones` (las cerradas, con lo que informa el banco), `cuotas` (compras en cuotas anteriores al inicio) y
   `proximo_cierre`.
 - `movimientos/AAAA-MM.json`: los movimientos del mes. Los avisos del banco y de Copec llegan solos (tarea «Leer avisos»);
-  la app agrega los anotados a mano. Un movimiento de aviso tiene el id del lector (`fan|…`, `master|…`, `copec|…`), así
+  la app agrega los anotados a mano. Los de `cuenta: "flujo"` no son de ninguna cuenta: ingresos y gastos anotados a mano
+  y las transferencias de fondos del Banco de Chile, que llegan por aviso (`tef|<ID>`). Un movimiento de aviso tiene el id del lector (`fan|…`, `master|…`, `copec|…`), así
   el mismo movimiento traído de un respaldo antiguo no se repite.
 - `pagos.json`: secciones con sus pagos, título del mes e historial.
 - `mesadas.json`: aportes `{ id, hija, monto, asunto, fecha, registrado }`.
@@ -50,6 +52,10 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
   y Don Salva, 1 % el resto; «Cerrar periodo» guarda los puntos.
 - Pagos: avisa los pendientes de inicio de mes desde el día 5 y los de mitad de mes desde el 20.
 - Mesadas: lo entregado en el mes se ve en el Resumen.
+- Ingresos y gastos del mes (`flujoMes`): ingresos = los anotados a mano; gastos = lo que salió de FAN (de su cuenta) y
+  de Copec, menos las devoluciones, + las transferencias a otras personas + los gastos anotados a mano. Master y LiderBCI
+  no cuentan (tarjetas de crédito), ni los depósitos en FAN, los abonos a Copec o las transferencias a cuentas propias
+  (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte.
 - Mis créditos: saldo = valor presente de las cuotas que faltan + ajuste, redondeado a $10.000 (total de consumo a
   $100.000); hipotecario en UF, fuera del total; deudas con abonos = pendiente − abonos.
 

@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.4.2';
+export const VERSION = '1.5.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -53,16 +53,19 @@ export const ORDEN = ['fan', 'master', 'liderbci', 'copec'];
 // Tipos: salen compra, giro, cargo, cuota (cuotas por cobrar de la Master antigua) y aporte; entran abono, devolución,
 // depósito y pago (pago de una tarjeta de crédito). En Master, una devolución es un abono, no un pago: los dos bajan la
 // deuda, pero el estado de cuenta los muestra por separado. Los avisos del banco y de Copec llegan como compra, giro o
-// devolución.
-export const SALIDAS = ['compra', 'giro', 'cargo', 'cuota', 'aporte'];
-export const ENTRADAS = ['abono', 'devolucion', 'deposito', 'pago'];
+// devolución. Los de la cuenta «flujo» no son de ninguna cuenta: ingreso y gasto anotados a mano, y transferencia (los
+// avisos de transferencia de fondos del Banco de Chile); solo cuentan en «Ingresos y gastos del mes».
+export const SALIDAS = ['compra', 'giro', 'cargo', 'cuota', 'aporte', 'gasto', 'transferencia'];
+export const ENTRADAS = ['abono', 'devolucion', 'deposito', 'pago', 'ingreso'];
 export const signo = (m) => (ENTRADAS.includes(m.tipo) ? 1 : -1);
-export const NOMBRE_TIPO = { compra: 'Compra', giro: 'Giro en cajero', cargo: 'Cargo', cuota: 'Cuotas por cobrar', pago: 'Pago de la tarjeta', aporte: 'Aporte', abono: 'Abono', devolucion: 'Devolución', deposito: 'Depósito' };
+export const NOMBRE_TIPO = { compra: 'Compra', giro: 'Giro en cajero', cargo: 'Cargo', cuota: 'Cuotas por cobrar', pago: 'Pago de la tarjeta', aporte: 'Aporte', abono: 'Abono', devolucion: 'Devolución', deposito: 'Depósito',
+  ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
 export const TIPOS_DE = {
   fan: ['compra', 'giro', 'deposito'],
   master: ['compra', 'pago', 'abono', 'cargo'],
   liderbci: ['compra', 'abono', 'devolucion'],
   copec: ['compra', 'abono', 'devolucion'],
+  flujo: ['ingreso', 'gasto'],
 };
 export const mesDe = (m) => m.fecha.slice(0, 7);
 export const archivoMes = (ym) => 'movimientos/' + ym + '.json';
@@ -313,6 +316,29 @@ function liderVista(c, movs, hoy) {
     gastoMes: delMes.filter((m) => signo(m) < 0).reduce((s, m) => s + m.monto, 0),
     entradasMes: delMes.filter((m) => signo(m) > 0).reduce((s, m) => s + m.monto, 0),
   };
+}
+
+/* ---------- Ingresos y gastos del mes ---------- */
+// Ingresos: los anotados a mano (cuenta «flujo», tipo ingreso). Gastos: lo que salió de FAN y de Copec (compras,
+// giros y cargos, menos las devoluciones de compras anuladas), más las transferencias a otras personas (avisos del
+// Banco de Chile; las que van a una cuenta propia no llegan) y los gastos anotados a mano. Master y LiderBCI no
+// cuentan: son tarjetas de crédito (lo que se gasta con ellas sale cuando se paga la tarjeta). Los depósitos en FAN y
+// los abonos a Copec tampoco son ingresos: son dinero que se mueve entre cuentas propias.
+// Disponible = ingresos − gastos.
+export const FUENTES_GASTO = ['fan', 'copec', 'transferencias', 'otros'];
+export function flujoMes(cs, movs, ym) {
+  const fan = cuenta(cs, 'fan') || {};
+  const delMes = movs.filter((m) => m && esFecha(m.fecha) && mesDe(m) === ym);
+  // FAN sigue una sola cuenta (su terminación), igual que su saldo
+  const deFan = delMes.filter((m) => m.cuenta === 'fan' && !(fan.terminacion && m.terminacion && m.terminacion !== fan.terminacion));
+  const neto = (l) => l.reduce((s, m) => s + (SALIDAS.includes(m.tipo) ? m.monto : m.tipo === 'devolucion' ? -m.monto : 0), 0);
+  const flujo = delMes.filter((m) => m.cuenta === 'flujo');
+  const de = (tipo) => ordenar(flujo.filter((m) => m.tipo === tipo));
+  const ingresos = de('ingreso'), transferencias = de('transferencia'), otros = de('gasto');
+  const suma = (l) => l.reduce((s, m) => s + m.monto, 0);
+  const partes = { fan: neto(deFan), copec: neto(delMes.filter((m) => m.cuenta === 'copec')), transferencias: suma(transferencias), otros: suma(otros) };
+  const gastos = FUENTES_GASTO.reduce((s, k) => s + partes[k], 0), totalIngresos = suma(ingresos);
+  return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, lista: { ingresos, transferencias, otros } };
 }
 
 export function estadoCuentas(cs, movs, hoy) {

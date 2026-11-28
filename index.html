@@ -256,6 +256,18 @@ button { -webkit-tap-highlight-color: transparent; }
 .d-heroe .c-pie-boton svg { opacity: .8; }
 .d-heroe .c-pie-boton:active { opacity: .6; }
 .d-heroe .c-pie-boton:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 6px; }
+/* Ingresos y gastos del mes (primer cuadro del Resumen) */
+.c-flujo .d-pie { gap: var(--space-6); }
+.c-flujo-botones { position: relative; z-index: 1; display: flex; gap: 10px; margin-top: var(--space-4); }
+.c-flujo-boton { flex: 1 1 0; appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 14px; border-radius: var(--radius-capsula); font: 600 15px/20px var(--font-sans); color: inherit;
+  background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); -webkit-tap-highlight-color: transparent; }
+.c-flujo-boton:active { transform: scale(.97); background: rgba(255,255,255,.3); }
+.c-flujo-boton:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-skin="tinta"] .c-flujo-boton { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tinta); }
+[data-skin="tinta"] .c-flujo-boton:active { background: var(--tinta); color: var(--fondo); }
+.c-hoja .c-pila--suelta { margin-top: 10px; }
+.c-hoja p.c-ayuda--hoja { margin-top: 16px; font-size: 13px; line-height: 18px; }
 
 /* Puntos de estado */
 .c-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); }
@@ -627,10 +639,15 @@ const I = {
   casa: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 9.8v9.7h11V9.8"/><path d="M10 19.5v-5h4v5"/>',
   doc: '<path d="M7 3.5h6.5L18 8v12.5H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z"/><path d="M13.5 3.5V8H18"/><path d="M9.5 12.5h5M9.5 16h5"/>',
   enlace: '<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+  envia: '<path d="M12 20V7"/><path d="M6.5 12.5 12 7l5.5 5.5"/><path d="M5 4h14"/>',
+  billete: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
 };
 const ico = (n, t = 24, g = 2) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
-const ICONO_CUENTA = { fan: 'cuentas', master: 'tarjeta', liderbci: 'bolsa', copec: 'bus' };
-const NOMBRE = { fan: 'FAN', master: 'Master', liderbci: 'LiderBCI', copec: 'Copec' };
+const ICONO_CUENTA = { fan: 'cuentas', master: 'tarjeta', liderbci: 'bolsa', copec: 'bus', flujo: 'billete' };
+const NOMBRE = { fan: 'FAN', master: 'Master', liderbci: 'LiderBCI', copec: 'Copec', flujo: 'Ingresos y gastos' };
+// Movimientos que no son de ninguna cuenta (cuenta «flujo»): su icono va por tipo
+const ICONO_FLUJO = { ingreso: 'entra', gasto: 'billete', transferencia: 'envia' };
+const iconoMov = (m) => (m.cuenta === 'flujo' ? ICONO_FLUJO[m.tipo] || 'billete' : ICONO_CUENTA[m.cuenta]);
 const SUBTIPO = { fan: 'Cuenta corriente', master: 'Tarjeta de crédito', liderbci: 'Tarjeta de crédito', copec: 'Cuenta Copec Pay' };
 
 /* ---------- Estado ---------- */
@@ -643,6 +660,7 @@ let sync = leerLS(CL.sync, { at: 0 });
 let ui = Object.assign({ tab: 'resumen', cuenta: 'fan', hija: '' }, leerLS(CL.ui, {}));
 if (ui.tab === 'mas') ui.tab = 'ajustes';
 let extra = leerLS(CL.extra, []);           // meses anteriores que se pidió ver
+let flujoYm = null;                         // mes que se mira en la hoja «Ingresos y gastos» (null: el actual)
 let hoja = null;
 
 const hoy = () => F.diaDe(new Date());
@@ -667,7 +685,7 @@ function datos() {
   const movs = mesesNecesarios().flatMap((ym) => vista(F.archivoMes(ym)));
   const E = F.estadoCuentas(cuentas, movs, h), P = F.estadoPagos(pagos);
   const mesadas = vista('mesadas.json'), creditos = vista('creditos.json');
-  return { cuentas, pagos, movs, E, P, h, mesadas, creditos, M: F.estadoMesadas(mesadas, h), CR: F.estadoCreditos(creditos, h) };
+  return { cuentas, pagos, movs, E, P, h, mesadas, creditos, M: F.estadoMesadas(mesadas, h), CR: F.estadoCreditos(creditos, h), FL: F.flujoMes(cuentas, movs, h.slice(0, 7)) };
 }
 
 /* ---------- Guardado en GitHub a través de domesticas-api ---------- */
@@ -773,14 +791,15 @@ const seccion = (t, enlace) => `<div class="d-seccion"><h2>${t}</h2>${enlace || 
 function filaMov(m, opts = {}) {
   const det = [];
   det.push(cuando(m.fecha, opts.h || hoy()) + (m.hora ? ', ' + m.hora : ''));
-  if (opts.conCuenta) det.push(NOMBRE[m.cuenta]);
+  if (opts.conCuenta && m.cuenta !== 'flujo') det.push(NOMBRE[m.cuenta]);
   const tj = F.tarjetaDe(m, opts.master);
   if (tj === 'Adicional' || (tj && opts.master)) det.push(tj);
   if (m.cuenta === 'master' && F.esCuotas(m)) det.push((m.cuotas || 1) + ' cuotas');
-  if (m.tipo !== 'compra' && m.comercio !== F.NOMBRE_TIPO[m.tipo]) det.push(m.cuenta === 'master' && m.tipo === 'devolucion' ? 'Abono' : F.NOMBRE_TIPO[m.tipo]);
+  if (m.tipo !== 'compra' && m.comercio !== F.NOMBRE_TIPO[m.tipo] && !opts.sinTipo) det.push(m.cuenta === 'master' && m.tipo === 'devolucion' ? 'Abono' : F.NOMBRE_TIPO[m.tipo]);
+  if (m.tipo === 'transferencia' && m.mensaje) det.push('«' + m.mensaje + '»');
   if (m.origen === 'aviso') det.push('aviso');
-  return fila({ icono: opts.conCuenta ? ICONO_CUENTA[m.cuenta] : F.signo(m) > 0 ? 'entra' : ICONO_CUENTA[m.cuenta], titulo: esc(m.comercio || F.NOMBRE_TIPO[m.tipo]), sub: esc(det.join(' · ')) + (opts.antes ? ' · antes del saldo' : ''),
-    valor: `<span class="${F.signo(m) > 0 ? 'd-valor--positivo' : ''}">${montoTxt(m)}</span>`, a: 'hoja', attrs: `data-h="mov" data-id="${esc(m.id)}"`, cls: opts.antes ? 'c-antes' : '' });
+  return fila({ icono: m.cuenta === 'flujo' ? iconoMov(m) : opts.conCuenta ? ICONO_CUENTA[m.cuenta] : F.signo(m) > 0 ? 'entra' : ICONO_CUENTA[m.cuenta], titulo: esc(m.comercio || F.NOMBRE_TIPO[m.tipo]), sub: esc(det.join(' · ')) + (opts.antes ? ' · antes del saldo' : ''),
+    valor: `<span class="${F.signo(m) > 0 ? 'd-valor--positivo' : ''}">${montoTxt(m)}</span>`, a: 'hoja', attrs: `data-h="mov" data-id="${esc(m.id)}"` + (opts.volver ? ` data-volver="${opts.volver}"` : ''), cls: opts.antes ? 'c-antes' : '' });
 }
 function estadoSync() {
   let punto = '', txt;
@@ -812,12 +831,24 @@ function tarjetaCuenta(id, e) {
   return `<button class="d-vidrio c-cuenta" data-a="ir" data-ir="${id}"><div class="c-cuenta-cab"><span class="c-cuenta-ico">${ico(ICONO_CUENTA[id], 16)}</span><div><div class="c-cuenta-nombre">${NOMBRE[id]}</div><div class="c-cuenta-tipo">${SUBTIPO[id]}</div></div></div>` +
     `<div class="c-cuenta-etq">${etiqueta}</div><div class="c-cuenta-cifra${e.definida === false ? ' c-cuenta-cifra--vacia' : ''}${(id === 'fan' || id === 'copec') && e.saldo < 0 ? ' c-peligro' : ''}">${cifra}</div>${barra}<div class="c-cuenta-det">${esc(detalle)}</div></button>`;
 }
+// Primer cuadro del Resumen: ingresos, gastos y disponible del mes. Ingresos a mano; gastos = FAN + Copec +
+// transferencias + gastos anotados (Master y LiderBCI no cuentan). Al tocar ingresos o gastos se abre el detalle.
+function tarjetaFlujo(FL) {
+  const ver = 'data-a="hoja" data-h="flujo"';
+  return `<section class="d-heroe c-flujo"><span class="d-etiqueta">Disponible en ${F.nombreMes(FL.ym)}</span>` +
+    `<span class="d-cifra-grande${Math.abs(FL.disponible) >= 1e8 ? ' c-cifra-chica' : ''}">${F.pesos(FL.disponible)}</span>` +
+    `<div class="d-pie"><button class="c-pie-boton" ${ver} aria-label="Ingresos del mes: ${F.pesos(FL.ingresos)}. Ver detalle">Ingresos<b>${F.pesos(FL.ingresos)}${ico('chev', 15, 2.6)}</b></button>` +
+    `<button class="c-pie-boton" ${ver} aria-label="Gastos del mes: ${F.pesos(FL.gastos)}. Ver detalle">Gastos<b>${F.pesos(FL.gastos)}${ico('chev', 15, 2.6)}</b></button></div>` +
+    `<div class="c-flujo-botones"><button class="c-flujo-boton" data-a="anotar-flujo" data-tipo="ingreso">${ico('mas', 16, 2.6)}Ingreso</button>` +
+    `<button class="c-flujo-boton" data-a="anotar-flujo" data-tipo="gasto">${ico('mas', 16, 2.6)}Gasto</button></div></section>`;
+}
 function vistaResumen() {
   const D = datos(), { E, h } = D, ym = h.slice(0, 7);
   const todos = F.avisos(E, D.P, h);
   const urgentes = todos.filter((x) => x.tono !== 'info'), info = todos.filter((x) => x.tono === 'info');
-  // Arriba, los totales de las cuatro cuentas (sin recuadro de gastado en el mes)
-  let html = seccion('Cuentas', '<a href="#" data-a="tab" data-t="cuentas">Detalle</a>') + '<div class="c-rejilla">' + F.ORDEN.map((id) => tarjetaCuenta(id, E[id])).join('') + '</div>';
+  // Arriba, ingresos, gastos y disponible del mes; después, los totales de las cuatro cuentas
+  let html = tarjetaFlujo(D.FL);
+  html += seccion('Cuentas', '<a href="#" data-a="tab" data-t="cuentas">Detalle</a>') + '<div class="c-rejilla">' + F.ORDEN.map((id) => tarjetaCuenta(id, E[id])).join('') + '</div>';
   if (urgentes.length) html += seccion('Avisos') + listaAvisos(urgentes);
   const T = D.CR.total;
   html += seccion('Mesadas y créditos') + '<ul class="d-lista d-vidrio">' +
@@ -1092,17 +1123,27 @@ function contenidoHoja() {
     const m = hoja.id ? D.movs.find((x) => x.id === hoja.id) : null;
     if (hoja.id && !m) return '<h2>Movimiento no encontrado</h2><div class="c-pila"><button class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
     const v = Object.assign({ cuenta: ui.tab === 'cuentas' ? ui.cuenta : 'fan', tipo: 'compra', fecha: h, hora: ahoraHM(), monto: '', comercio: '', titular: 'Titular', cuotas: 1 }, m || {}, hoja.v || {});
-    const tipos = F.TIPOS_DE[v.cuenta];
+    // Ingresos y gastos anotados a mano; una transferencia llega por aviso y sigue siendo transferencia
+    const flujo = v.cuenta === 'flujo', tef = flujo && v.tipo === 'transferencia';
+    const tipos = tef ? ['transferencia'] : F.TIPOS_DE[v.cuenta];
     // Master: una devolución es un abono; las «cuotas por cobrar» de la versión anterior son una compra en cuotas
     if (v.cuenta === 'master' && v.tipo === 'devolucion') v.tipo = 'abono';
     if (v.cuenta === 'master' && v.tipo === 'cuota') v.tipo = 'compra';
     if (!tipos.includes(v.tipo)) v.tipo = tipos[0];
-    const etqTipo = { compra: 'Compra', giro: 'Giro', deposito: 'Depósito', cargo: 'Cargo', abono: 'Abono', pago: 'Pago', devolucion: 'Devolución' };
-    let html = `<form data-f="mov"><h2>${m ? 'Movimiento' : 'Anotar movimiento'}</h2>` + (m && m.origen === 'aviso' ? '<p>Llegó con un aviso del banco o de Copec.</p>' : '');
-    if (!m) html += `<fieldset class="c-campo"><legend>Cuenta</legend>${chips('cuenta', F.ORDEN.map((c) => [c, NOMBRE[c]]), v.cuenta)}</fieldset>`;
-    html += `<fieldset class="c-campo"><legend>Tipo</legend>${chips('tipo', tipos.map((x) => [x, etqTipo[x]]), v.tipo)}</fieldset>`;
+    const etqTipo = { compra: 'Compra', giro: 'Giro', deposito: 'Depósito', cargo: 'Cargo', abono: 'Abono', pago: 'Pago', devolucion: 'Devolución', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
+    const titulo = tef ? 'Transferencia' : flujo ? (m ? F.NOMBRE_TIPO[v.tipo] : 'Anotar ' + F.NOMBRE_TIPO[v.tipo].toLowerCase()) : m ? 'Movimiento' : 'Anotar movimiento';
+    let html = `<form data-f="mov"><h2>${titulo}</h2>`;
+    if (tef) html += `<p>Llegó con el aviso de transferencia del Banco de Chile${m.desde ? ', desde la ' + esc(m.desde) : ''}${m.banco ? ', a ' + esc(m.banco) : ''}${m.mensaje ? '. Mensaje: «' + esc(m.mensaje) + '»' : ''}. Cuenta como gasto del mes; si no lo es, elimínala.</p>`;
+    else if (m && m.origen === 'aviso') html += '<p>Llegó con un aviso del banco o de Copec.</p>';
+    else if (flujo && !m) html += `<p>${v.tipo === 'ingreso' ? 'Suma a los ingresos del mes de la fecha que indiques.' : 'Un gasto que no pasa por FAN ni por Copec, por ejemplo en efectivo. Suma a los gastos del mes.'}</p>`;
+    if (flujo) html += '<input type="hidden" name="cuenta" value="flujo">';
+    else if (!m) html += `<fieldset class="c-campo"><legend>Cuenta</legend>${chips('cuenta', F.ORDEN.map((c) => [c, NOMBRE[c]]), v.cuenta)}</fieldset>`;
+    if (tef) html += '<input type="hidden" name="tipo" value="transferencia">';
+    else html += `<fieldset class="c-campo"><legend>Tipo</legend>${chips('tipo', tipos.map((x) => [x, etqTipo[x]]), v.tipo)}</fieldset>`;
     html += campoMonto('monto', 'Monto', v.monto);
-    html += campo(v.cuenta === 'liderbci' ? 'Comercio' : 'Descripción o comercio', `<input type="text" name="comercio" autocomplete="off" maxlength="60" value="${esc(v.comercio)}" placeholder="${v.tipo === 'deposito' ? 'Ej. Sueldo' : 'Ej. Lider Express'}">`);
+    const etqComercio = tef ? 'Destinatario' : flujo ? 'Descripción' : v.cuenta === 'liderbci' ? 'Comercio' : 'Descripción o comercio';
+    const ejemplo = v.tipo === 'ingreso' || v.tipo === 'deposito' ? 'Ej. Sueldo' : v.tipo === 'gasto' ? 'Ej. Feria' : 'Ej. Lider Express';
+    html += campo(etqComercio, `<input type="text" name="comercio" autocomplete="off" maxlength="60" value="${esc(v.comercio)}" placeholder="${ejemplo}">`);
     html += `<div class="c-dos-campos">${campo('Fecha', `<input type="date" name="fecha" value="${v.fecha}" max="${h}" required>`)}${campo('Hora (opcional)', `<input type="time" name="hora" value="${v.hora || ''}">`)}</div>`;
     if (v.cuenta === 'master') {
       const c = F.cuenta(D.cuentas, 'master') || {};
@@ -1124,6 +1165,31 @@ function contenidoHoja() {
     }
     if (v.cuenta === 'liderbci' && v.tipo === 'compra') html += `<p data-nota>Suma ${F.tasaPuntos(v.comercio)} % en puntos.</p>`;
     return html + pie(m ? 'Guardar cambios' : 'Anotar', m ? borrarBtn('movimiento') : '') + '</form>';
+  }
+  if (t === 'flujo') {
+    // Ingresos y gastos de un mes: los meses cargados, el actual por omisión
+    const meses = mesesNecesarios(), ym = meses.includes(flujoYm) ? flujoYm : h.slice(0, 7);
+    const FL = F.flujoMes(D.cuentas, D.movs, ym), P = FL.partes, L = FL.lista, actual = ym === h.slice(0, 7);
+    const selector = '<div class="d-segmentos c-segmentos c-segmentos--hoja" role="group" aria-label="Mes">' + meses.slice(-4).map((x) =>
+      `<button type="button" data-a="flujo-ver" data-m="${x}" aria-pressed="${x === ym}">${cap1(F.nombreMes(x).slice(0, 3))}${x.slice(0, 4) !== h.slice(0, 4) ? ' ' + x.slice(2, 4) : ''}</button>`).join('') + '</div>';
+    const cab = (titulo, total) => `<div class="c-ext-cab"><h3>${titulo}</h3><b>${F.pesos(total)}</b></div>`;
+    const lista = (xs, vacio) => xs.length ? '<ul class="d-lista d-vidrio">' + xs.map((m) => filaMov(m, { conCuenta: true, h, volver: 'flujo', sinTipo: true })).join('') + '</ul>' : `<p>${vacio}</p>`;
+    const boton = (tipo, txt) => `<div class="c-pila c-pila--suelta"><button type="button" class="d-boton d-boton--discreto c-con-ico" data-a="anotar-flujo" data-tipo="${tipo}">${ico('mas', 18, 2.4)}${txt}</button></div>`;
+    const n = (k, uno, varios) => L[k].length + ' ' + F.plural(L[k].length, uno, varios);
+    let html = `<h2>Ingresos y gastos de ${F.nombreMes(ym)}</h2>` + (meses.length > 1 ? selector : '') +
+      `<div class="c-ext-total d-vidrio"><span>Disponible</span><b class="${FL.disponible < 0 ? 'c-peligro' : ''}">${F.pesos(FL.disponible)}</b></div>` +
+      '<p>Ingresos − gastos del mes' + (actual ? ', hasta hoy' : '') + '.</p>';
+    html += cab('Ingresos', FL.ingresos) + lista(L.ingresos, 'Todavía no hay ingresos anotados en ' + F.nombreMes(ym) + '.') + boton('ingreso', 'Anotar ingreso');
+    html += cab('Gastos', FL.gastos) + '<ul class="d-lista d-vidrio">' +
+      fila({ icono: ICONO_CUENTA.fan, titulo: 'FAN', sub: 'Compras y giros', valor: F.pesos(P.fan), a: 'ir', attrs: 'data-ir="fan"', chev: true }) +
+      fila({ icono: ICONO_CUENTA.copec, titulo: 'Copec', sub: 'Cargas bip! y compras', valor: F.pesos(P.copec), a: 'ir', attrs: 'data-ir="copec"', chev: true }) +
+      fila({ icono: 'envia', titulo: 'Transferencias', sub: L.transferencias.length ? n('transferencias', 'transferencia', 'transferencias') : 'Llegan con el aviso del banco', valor: F.pesos(P.transferencias) }) +
+      fila({ icono: 'billete', titulo: 'Otros gastos', sub: L.otros.length ? n('otros', 'gasto anotado', 'gastos anotados') : 'Anotados a mano', valor: F.pesos(P.otros) }) + '</ul>';
+    if (L.transferencias.length) html += '<h3>Transferencias</h3>' + lista(L.transferencias, '');
+    if (L.otros.length) html += '<h3>Otros gastos</h3>' + lista(L.otros, '');
+    html += boton('gasto', 'Anotar gasto');
+    html += '<p class="c-ayuda c-ayuda--hoja">Master y LiderBCI no suman: son tarjetas de crédito. Tampoco los depósitos en FAN, los abonos a Copec ni las transferencias a tus propias cuentas, que es dinero que se mueve entre cuentas tuyas. Las devoluciones de compras anuladas restan.</p>';
+    return html + '<div class="c-pila"><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
   }
   if (t === 'ajustar') {
     const id = ui.cuenta, c = F.cuenta(D.cuentas, id) || {}, e = D.E[id];
@@ -1288,6 +1354,7 @@ function contenidoHoja() {
       `<div class="c-pila"><button class="d-boton" data-a="importar">Traer ${esc(r.nombre)}</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>`;
   }
   if (t === 'ayuda') return '<h2>Cómo funciona Finanzas</h2>' +
+    '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Ingreso». <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los gastos que anotas con «Gasto». <b>Disponible</b> = ingresos − gastos.</p><p>Master y LiderBCI no suman porque son tarjetas de crédito. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
     '<h3>FAN y Copec</h3><p>Saldo = el saldo que ajustaste, más lo que entró y menos lo que salió desde ese momento. Las compras y giros de FAN y los cargos de Copec llegan solos con los avisos; los depósitos y abonos se anotan con +. FAN sigue una sola cuenta: los avisos de otra terminación no cuentan.</p>' +
     '<h3>Master</h3><p>Se lleva igual que el estado de cuenta del banco, por facturaciones: cada una va del día siguiente al cierre anterior hasta su cierre. Empieza desde un estado de cuenta (el de noviembre 2026) y desde ahí suma lo que llega por aviso o se anota.</p>' +
     '<p><b>Total a pagar</b> = saldo anterior (el monto facturado de la facturación anterior) − pagos + compras Titular + compras Adicional + cuotas + cargos − abonos. Es la misma cuenta del banco.</p>' +
@@ -1438,6 +1505,12 @@ const ACCIONES = {
     entregarArchivo(bytes, X.nombreExtracto(hoja.ex), X.XLSX_MIME);
   },
   'extracto-ver'(el) { if (!hoja) return; hoja.f = el.dataset.f; repintarHoja(); $('hoja').scrollTop = 0; },
+  'flujo-ver'(el) { if (!hoja) return; flujoYm = el.dataset.m === hoy().slice(0, 7) ? null : el.dataset.m; repintarHoja(); $('hoja').scrollTop = 0; },
+  // Anotar un ingreso o un gasto (cuenta «flujo»), desde el Resumen o desde la hoja de ingresos y gastos
+  'anotar-flujo'(el) {
+    const volver = hoja && hoja.tipo === 'flujo' ? 'flujo' : null;
+    abrirHoja('mov', { v: { cuenta: 'flujo', tipo: el.dataset.tipo === 'ingreso' ? 'ingreso' : 'gasto' }, volver });
+  },
   reabrir() {
     if (!hoja || !hoja.f) return;
     const f = hoja.f;
@@ -1448,18 +1521,23 @@ const ACCIONES = {
   credito(el) { irA('credito', el.dataset.id); },
   ir(el) {
     const d = el.dataset.ir;
+    if (hoja) cerrarHoja();
     if (d === 'pagos') ui.tab = 'pagos'; else { ui.tab = 'cuentas'; ui.cuenta = d; }
     guardarLS(CL.ui, ui); window.scrollTo(0, 0); render();
   },
   cuenta(el) { ui.cuenta = el.dataset.c; guardarLS(CL.ui, ui); render(); },
   anotar() { abrirHoja(ui.tab === 'mesadas' ? 'aporte' : ui.tab === 'creditos' ? 'credito' : 'mov'); },
   ayuda() { abrirHoja('ayuda'); },
-  hoja(el) { abrirHoja(el.dataset.h, { id: el.dataset.id || null, s: el.dataset.s || null, f: el.dataset.f || null, v: el.dataset.cuenta ? { cuenta: el.dataset.cuenta } : null, volver: el.dataset.volver || null }); },
+  hoja(el) {
+    if (el.dataset.h === 'flujo' && !hoja) flujoYm = null;   // desde el Resumen, el mes actual
+    abrirHoja(el.dataset.h, { id: el.dataset.id || null, s: el.dataset.s || null, f: el.dataset.f || null, v: el.dataset.cuenta ? { cuenta: el.dataset.cuenta } : null, volver: el.dataset.volver || null });
+  },
   hija(el) { ui.hija = el.dataset.v; guardarLS(CL.ui, ui); render(); },
   sugerencia(el) { const i = $('hoja').querySelector('input[name="asunto"]'); if (i) i.value = el.dataset.v; },
   'deshacer-pago'(el) { hacer('creditos.json', { tipo: 'deshacerPago', idCredito: el.dataset.id }, 'quita el último pago de un crédito'); avisar('Pago quitado'); },
   'deshacer-abono'(el) { hacer('creditos.json', { tipo: 'deshacerAbono', idCredito: el.dataset.id }, 'quita el último abono de una deuda'); avisar('Abono quitado'); },
-  cerrar() { cerrarHoja(); },
+  // «Cancelar» en un movimiento abierto desde «Ingresos y gastos» vuelve a esa hoja
+  cerrar(el) { if (hoja && hoja.volver === 'flujo' && el && el.closest && el.closest('#hoja')) abrirHoja('flujo'); else cerrarHoja(); },
   abrir(el) { window.open(el.dataset.url, '_blank', 'noopener'); },
   'mes-anterior'() {
     const meses = mesesNecesarios();
@@ -1628,8 +1706,11 @@ const FORMULARIOS = {
       delete mov.prox; delete mov.cuotas_total;
     } else { delete mov.titular; delete mov.cuotas; delete mov.prox; delete mov.primera; delete mov.valor_cuota; delete mov.cuotas_total; }
     if (previo && F.mesDe(previo) !== F.mesDe(mov)) hacer(F.archivoMes(F.mesDe(previo)), { tipo: 'borrarMovimiento', idMov: previo.id }, 'mueve ' + mov.comercio + ' de mes');
-    hacer(F.archivoMes(F.mesDe(mov)), { tipo: 'movimiento', mov }, (previo ? 'corrige ' : 'anota ') + F.NOMBRE_TIPO[mov.tipo].toLowerCase() + ' en ' + NOMBRE[cuenta] + ': ' + mov.comercio + ' ' + F.pesos(mov.monto));
-    cerrarHoja(); avisar(previo ? 'Cambios guardados' : 'Movimiento anotado', NOMBRE[cuenta] + ' · ' + (F.signo(mov) > 0 ? '+' : '−') + F.pesos(mov.monto));
+    const donde = cuenta === 'flujo' ? '' : ' en ' + NOMBRE[cuenta];
+    hacer(F.archivoMes(F.mesDe(mov)), { tipo: 'movimiento', mov }, (previo ? 'corrige ' : 'anota ') + F.NOMBRE_TIPO[mov.tipo].toLowerCase() + donde + ': ' + mov.comercio + ' ' + F.pesos(mov.monto));
+    if (cuenta === 'flujo') flujoYm = F.mesDe(mov) === h.slice(0, 7) ? null : F.mesDe(mov);
+    if (hoja.volver === 'flujo') abrirHoja('flujo'); else cerrarHoja();
+    avisar(previo ? 'Cambios guardados' : cuenta === 'flujo' ? F.NOMBRE_TIPO[mov.tipo] + ' anotado' : 'Movimiento anotado', (cuenta === 'flujo' ? (mov.tipo === 'ingreso' ? 'Ingresos' : 'Gastos') + ' de ' + F.nombreMes(F.mesDe(mov)) : NOMBRE[cuenta]) + ' · ' + (F.signo(mov) > 0 ? '+' : '−') + F.pesos(mov.monto));
   },
   ajustar(f) {
     const id = ui.cuenta, monto = montoDe(f.monto.value), h = hoy();

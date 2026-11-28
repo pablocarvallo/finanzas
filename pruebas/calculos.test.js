@@ -305,3 +305,54 @@ test('Respaldos que no son de Finanzas', () => {
   assert.match(F.leerRespaldo('{"v":1,"cases":[],"items":[]}').error, /Casa/);
   assert.ok(F.leerRespaldo('hola').error);
 });
+
+test('Ingresos y gastos del mes: FAN y Copec, transferencias y lo anotado a mano; Master y LiderBCI no cuentan', () => {
+  const cs = cuentas();
+  F.cuenta(cs, 'fan').terminacion = '4018';
+  const m = (o) => Object.assign({ hora: '12:00', origen: 'aviso' }, o);
+  const movs = [
+    m({ id: 'f1', cuenta: 'fan', tipo: 'compra', fecha: '2026-11-03', monto: 10000, terminacion: '4018' }),
+    m({ id: 'f2', cuenta: 'fan', tipo: 'giro', fecha: '2026-11-05', monto: 20000, terminacion: '4018' }),
+    m({ id: 'f3', cuenta: 'fan', tipo: 'deposito', fecha: '2026-11-06', monto: 200000, origen: 'manual' }),       // no es ingreso
+    m({ id: 'f4', cuenta: 'fan', tipo: 'compra', fecha: '2026-11-07', monto: 999, terminacion: '1111' }),         // otra cuenta
+    m({ id: 'f5', cuenta: 'fan', tipo: 'compra', fecha: '2026-10-31', monto: 5000, terminacion: '4018' }),        // otro mes
+    m({ id: 'c1', cuenta: 'copec', tipo: 'compra', fecha: '2026-11-08', monto: 3000 }),
+    m({ id: 'c2', cuenta: 'copec', tipo: 'compra', fecha: '2026-11-09', monto: 1200 }),
+    m({ id: 'c3', cuenta: 'copec', tipo: 'devolucion', fecha: '2026-11-09', monto: 1200 }),                       // compra anulada
+    m({ id: 'c4', cuenta: 'copec', tipo: 'abono', fecha: '2026-11-10', monto: 50000, origen: 'manual' }),         // no es ingreso
+    m({ id: 'm1', cuenta: 'master', tipo: 'compra', fecha: '2026-11-11', monto: 80000, cuotas: 1 }),
+    m({ id: 'l1', cuenta: 'liderbci', tipo: 'compra', fecha: '2026-11-12', monto: 40000, origen: 'manual' }),
+    m({ id: 't1', cuenta: 'flujo', tipo: 'transferencia', fecha: '2026-11-13', monto: 20000, comercio: 'Ana Soto' }),
+    m({ id: 'g1', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-14', monto: 7000, comercio: 'Feria', origen: 'manual' }),
+    m({ id: 'i1', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-01', monto: 1500000, comercio: 'Sueldo', origen: 'manual' }),
+    m({ id: 'i2', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-20', monto: 100000, comercio: 'Honorarios', origen: 'manual' }),
+    m({ id: 'i3', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-12-01', monto: 1500000, comercio: 'Sueldo', origen: 'manual' }), // otro mes
+  ];
+  const r = F.flujoMes(cs, movs, '2026-11');
+  assert.deepEqual(r.partes, { fan: 30000, copec: 3000, transferencias: 20000, otros: 7000 });
+  assert.equal(r.gastos, 60000);
+  assert.equal(r.ingresos, 1600000);
+  assert.equal(r.disponible, 1540000);
+  assert.deepEqual(r.lista.ingresos.map((x) => x.id), ['i2', 'i1']);   // el más nuevo primero
+  assert.deepEqual(r.lista.transferencias.map((x) => x.id), ['t1']);
+  assert.deepEqual(r.lista.otros.map((x) => x.id), ['g1']);
+  // Sin movimientos: todo en cero; con más gastos que ingresos, disponible negativo
+  assert.deepEqual([F.flujoMes(cs, [], '2026-11').ingresos, F.flujoMes(cs, [], '2026-11').gastos, F.flujoMes(cs, [], '2026-11').disponible], [0, 0, 0]);
+  assert.equal(F.flujoMes(cs, movs, '2026-10').disponible, -5000);
+});
+
+test('Ingresos, gastos y transferencias no cambian los saldos de las cuentas', () => {
+  const cs = cuentas();
+  F.cuenta(cs, 'fan').saldo_inicial = { monto: 100000, fecha: '2026-11-01T00:00' };
+  F.cuenta(cs, 'copec').saldo_inicial = { monto: 20000, fecha: '2026-11-01T00:00' };
+  const movs = [
+    { id: 'i', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-02', hora: '10:00', monto: 500000 },
+    { id: 't', cuenta: 'flujo', tipo: 'transferencia', fecha: '2026-11-02', hora: '11:00', monto: 30000 },
+    { id: 'g', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-02', hora: '12:00', monto: 4000 },
+  ];
+  const E = F.estadoCuentas(cs, movs, '2026-11-28');
+  assert.equal(E.fan.saldo, 100000);
+  assert.equal(E.copec.saldo, 20000);
+  assert.deepEqual([F.signo({ tipo: 'ingreso' }), F.signo({ tipo: 'gasto' }), F.signo({ tipo: 'transferencia' })], [1, -1, -1]);
+  assert.deepEqual(F.TIPOS_DE.flujo, ['ingreso', 'gasto']);
+});
