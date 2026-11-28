@@ -40,6 +40,8 @@ En el repositorio privado pablocarvallo/datos, a través de domesticas-api con l
 - `pagos.json`: secciones con sus pagos, título del mes e historial.
 - `mesadas.json`: aportes `{ id, hija, monto, asunto, fecha, registrado }`.
 - `creditos.json`: créditos con sus pagos de cuota y abonos (mismos campos de la app Mis créditos, en minúsculas con «_»).
+  `suma_gasto`: si sus pagos suman a los gastos del mes (sin el campo: sí, salvo las deudas con abonos). Cada pago de
+  cuota guarda `{ fecha, monto }`, con el monto en pesos.
 
 Cada registro es un cambio (`calculos.js` → `aplicar`) que se ve al tiro y espera en el iPhone hasta guardarse; si otro
 dispositivo o la tarea de avisos guardó antes, la app vuelve a leer y aplica de nuevo.
@@ -56,7 +58,9 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
 - Mesadas: lo entregado en el mes se ve en el Resumen.
 - Ingresos y gastos del mes (`flujoMes`): ingresos = los anotados a mano; gastos = lo que salió de FAN (de su cuenta) y
   de Copec, menos las devoluciones, + las transferencias a otras personas + los pagos de tarjeta + los gastos anotados a
-  mano. Las compras con Master y LiderBCI no cuentan (tarjetas de crédito): cuenta el pago de Master, que llega con el
+  mano + los pagos de cuota (y abonos) de Mis créditos con `suma_gasto` (Hipotecario, SCO y BCH; Flor batería y Polla
+  no, porque se pagan por transferencia), por el monto en pesos anotado al registrar el pago (si falta, la cuota en
+  pesos; en UF, 0). Las compras con Master y LiderBCI no cuentan (tarjetas de crédito): cuenta el pago de Master, que llega con el
   comprobante de pago del banco y queda como `pago` de Master (baja el utilizado y lo que falta por pagar); el pago en
   dólares, que Master no lleva, llega como gasto con `tarjeta`. Tampoco cuentan los depósitos en FAN, los abonos a
   Copec ni las transferencias a cuentas propias (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte: se pagan por

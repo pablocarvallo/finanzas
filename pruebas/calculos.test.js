@@ -332,7 +332,7 @@ test('Ingresos y gastos del mes: FAN y Copec, transferencias y lo anotado a mano
     m({ id: 'i3', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-12-01', monto: 1500000, comercio: 'Sueldo', origen: 'manual' }), // otro mes
   ];
   const r = F.flujoMes(cs, movs, '2026-11');
-  assert.deepEqual(r.partes, { fan: 30000, copec: 3000, transferencias: 20000, tarjetas: 352937, otros: 7000 });
+  assert.deepEqual(r.partes, { fan: 30000, copec: 3000, transferencias: 20000, tarjetas: 352937, creditos: 0, otros: 7000 });
   assert.equal(r.gastos, 412937);
   assert.equal(r.ingresos, 1600000);
   assert.equal(r.disponible, 1187063);
@@ -394,4 +394,32 @@ test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y
   assert.equal(F.transferenciasPorAsignar(md, movs).length, 0);
   // Las mesadas no cambian los gastos: las transferencias cuentan una vez
   assert.equal(F.flujoMes(cuentas(), movs, '2026-11').partes.transferencias, 85000);
+});
+
+test('Pagos de créditos en los gastos del mes: solo los que suman a gasto, en pesos', () => {
+  let cr = { creditos: [
+    { id: 'sco', nombre: 'SCO 1', tipo: 'consumo', moneda: 'CLP', cuota: 99420, plazo: 66, tasa: 6.5, tasa_tipo: 'anual', pagadas_inicial: 62, pagos: [{ fecha: '2026-10-30' }] },
+    { id: 'hip', nombre: 'Hipotecario', tipo: 'hipotecario', moneda: 'UF', cuota: 12.66424, plazo: 300, tasa: 2.56, tasa_tipo: 'anual', pagadas_inicial: 135, pagos: [{ fecha: '2026-10-30' }] },
+    { id: 'flor', nombre: 'Flor batería', tipo: 'consumo', moneda: 'CLP', cuota: 50000, plazo: 6, tasa: 0, tasa_tipo: 'mensual', suma_gasto: false, pagos: [] },
+    { id: 'polla', nombre: 'Polla', tipo: 'abonos', moneda: 'CLP', monto_inicial: 16000000, pendiente_base: 3400000, pagos: [], abonos: [] },
+    { id: 'deuda', nombre: 'Deuda', tipo: 'abonos', moneda: 'CLP', monto_inicial: 500000, pendiente_base: 500000, suma_gasto: true, pagos: [], abonos: [] },
+  ] };
+  assert.deepEqual(cr.creditos.map(F.sumaAGasto), [true, true, false, false, true]);
+  const pagar = (id, fecha, monto) => { cr = F.aplicar('creditos.json', cr, { tipo: 'pagoCuota', idCredito: id, fecha, monto }); };
+  pagar('sco', '2026-11-28');                      // sin monto: la cuota
+  pagar('hip', '2026-11-05', 520000);              // en UF: el monto en pesos que se anotó
+  pagar('flor', '2026-11-10', 50000);              // se paga por transferencia: no suma
+  cr = F.aplicar('creditos.json', cr, { tipo: 'abonoCredito', idCredito: 'polla', abono: { fecha: '2026-11-12', monto: 50000 } });
+  cr = F.aplicar('creditos.json', cr, { tipo: 'abonoCredito', idCredito: 'deuda', abono: { fecha: '2026-11-13', monto: 30000 } });
+  const l = F.pagosCreditosMes(cr, '2026-11');
+  assert.deepEqual(l.map((x) => [x.nombre, x.tipo, x.monto]), [['SCO 1', 'cuota', 99420], ['Deuda', 'abono', 30000], ['Hipotecario', 'cuota', 520000]]);
+  assert.deepEqual(l.find((x) => x.credito === 'sco').num, 64);
+  const r = F.flujoMes(cuentas(), [], '2026-11', cr);
+  assert.equal(r.partes.creditos, 649420);
+  assert.equal(r.gastos, 649420);
+  // Octubre: la cuota en pesos sin monto cuenta como la cuota; el hipotecario sin monto queda en 0 y marcado
+  const oct = F.pagosCreditosMes(cr, '2026-10');
+  assert.deepEqual(oct.map((x) => [x.nombre, x.monto, !!x.sinMonto]), [['SCO 1', 99420, false], ['Hipotecario', 0, true]]);
+  // Sin créditos, flujoMes funciona igual
+  assert.equal(F.flujoMes(cuentas(), [], '2026-11').partes.creditos, 0);
 });

@@ -685,7 +685,7 @@ function datos() {
   const movs = mesesNecesarios().flatMap((ym) => vista(F.archivoMes(ym)));
   const E = F.estadoCuentas(cuentas, movs, h), P = F.estadoPagos(pagos);
   const mesadas = vista('mesadas.json'), creditos = vista('creditos.json');
-  return { cuentas, pagos, movs, E, P, h, mesadas, creditos, M: F.estadoMesadas(mesadas, h), CR: F.estadoCreditos(creditos, h), FL: F.flujoMes(cuentas, movs, h.slice(0, 7)) };
+  return { cuentas, pagos, movs, E, P, h, mesadas, creditos, M: F.estadoMesadas(mesadas, h), CR: F.estadoCreditos(creditos, h), FL: F.flujoMes(cuentas, movs, h.slice(0, 7), creditos) };
 }
 
 /* ---------- Guardado en GitHub a través de domesticas-api ---------- */
@@ -1078,9 +1078,10 @@ function vistaCredito() {
       fila({ titulo: 'Tasa', valor: String(c.tasa).replace('.', ',') + ' % ' + (c.tasa_tipo === 'anual' ? 'anual' : 'mensual') }) +
       (e.rem ? fila({ titulo: 'Próxima cuota', sub: 'Interés ' + m(e.interesProx) + ' · capital ' + m(e.capitalProx), valor: (e.k + 1) + ' de ' + e.n }) : '') +
       fila({ titulo: 'Falta pagar en cuotas', sub: e.rem ? 'Interés por pagar ' + m(e.interesRest) : '', valor: m(e.porPagar) }) +
-      (e.termino ? fila({ titulo: 'Término estimado', valor: ymTxt(e.termino) }) : '') + '</ul>';
+      (e.termino ? fila({ titulo: 'Término estimado', valor: ymTxt(e.termino) }) : '') +
+      fila({ titulo: 'Gastos del mes', sub: F.sumaAGasto(c) ? 'Cada pago de cuota suma' : 'Se paga por transferencia, que ya cuenta', valor: F.sumaAGasto(c) ? 'Suma' : 'No suma' }) + '</ul>';
     if (pagos.length || e.rem) html += seccion('Pagos registrados', pagos.length ? `<span class="c-seccion-nota">${pagos.length}</span>` : '') + '<ul class="d-lista d-vidrio">' +
-      (pagos.map((p, i) => ({ p, num: Math.min(e.n, previas + i + 1) })).reverse().slice(0, 24).map(({ p, num }) => fila({ titulo: 'Cuota ' + num, sub: cuando2(p.fecha), valor: cuotaTxt(c) })).join('') ||
+      (pagos.map((p, i) => ({ p, num: Math.min(e.n, previas + i + 1) })).reverse().slice(0, 24).map(({ p, num }) => fila({ titulo: 'Cuota ' + num, sub: cuando2(p.fecha), valor: p.monto > 0 ? F.pesos(p.monto) : cuotaTxt(c) })).join('') ||
         fila({ titulo: 'Sin pagos registrados todavía' })) + '</ul>';
     if (previas) html += `<p class="c-nota">${previas === 1 ? 'La primera cuota se ingresó como pagada' : 'Las primeras ' + previas + ' cuotas se ingresaron como pagadas'} al agregar el crédito.</p>`;
     html += '<div class="c-botones">' + (pagos.length ? `<button class="d-boton d-boton--discreto" data-a="deshacer-pago" data-id="${id}" data-confirmar="Toca de nuevo para quitar el último pago">Quitar el último pago${ult && F.esFecha(ult.fecha) ? ' (' + F.fechaCorta(ult.fecha) + ')' : ''}</button>` : '');
@@ -1185,7 +1186,7 @@ function contenidoHoja() {
   if (t === 'flujo') {
     // Ingresos y gastos de un mes: los meses cargados, el actual por omisión
     const meses = mesesNecesarios(), ym = meses.includes(flujoYm) ? flujoYm : h.slice(0, 7);
-    const FL = F.flujoMes(D.cuentas, D.movs, ym), P = FL.partes, L = FL.lista, actual = ym === h.slice(0, 7);
+    const FL = F.flujoMes(D.cuentas, D.movs, ym, D.creditos), P = FL.partes, L = FL.lista, actual = ym === h.slice(0, 7);
     const selector = '<div class="d-segmentos c-segmentos c-segmentos--hoja" role="group" aria-label="Mes">' + meses.slice(-4).map((x) =>
       `<button type="button" data-a="flujo-ver" data-m="${x}" aria-pressed="${x === ym}">${cap1(F.nombreMes(x).slice(0, 3))}${x.slice(0, 4) !== h.slice(0, 4) ? ' ' + x.slice(2, 4) : ''}</button>`).join('') + '</div>';
     const cab = (titulo, total) => `<div class="c-ext-cab"><h3>${titulo}</h3><b>${F.pesos(total)}</b></div>`;
@@ -1200,13 +1201,16 @@ function contenidoHoja() {
       fila({ icono: ICONO_CUENTA.fan, titulo: 'FAN', sub: 'Compras y giros', valor: F.pesos(P.fan), a: 'ir', attrs: 'data-ir="fan"', chev: true }) +
       fila({ icono: ICONO_CUENTA.copec, titulo: 'Copec', sub: 'Cargas bip! y compras', valor: F.pesos(P.copec), a: 'ir', attrs: 'data-ir="copec"', chev: true }) +
       fila({ icono: 'envia', titulo: 'Transferencias', sub: L.transferencias.length ? n('transferencias', 'transferencia', 'transferencias') : 'Llegan con el aviso del banco', valor: F.pesos(P.transferencias) }) +
+      fila({ icono: 'moneda', titulo: 'Créditos', sub: L.creditos.length ? n('creditos', 'pago', 'pagos') + ' de Mis créditos' : 'Pagos de cuota que anotas', valor: F.pesos(P.creditos), a: 'tab', attrs: 'data-t="creditos"', chev: true }) +
       fila({ icono: 'tarjeta', titulo: 'Pagos de tarjeta', sub: L.tarjetas.length ? n('tarjetas', 'pago', 'pagos') + ' de Master' : 'Pagos de Master, con su aviso', valor: F.pesos(P.tarjetas), a: 'ir', attrs: 'data-ir="master"', chev: true }) +
       fila({ icono: 'billete', titulo: 'Otros gastos', sub: L.otros.length ? n('otros', 'gasto anotado', 'gastos anotados') : 'Anotados a mano', valor: F.pesos(P.otros) }) + '</ul>';
     if (L.transferencias.length) html += '<h3>Transferencias</h3>' + lista(L.transferencias, '');
     if (L.tarjetas.length) html += '<h3>Pagos de tarjeta</h3>' + lista(L.tarjetas, '', true);
+    if (L.creditos.length) html += '<h3>Pagos de créditos</h3><ul class="d-lista d-vidrio">' + L.creditos.map((x) => fila({ icono: 'moneda', titulo: esc(x.nombre),
+      sub: cuando(x.fecha, h) + ' · ' + (x.tipo === 'abono' ? 'abono' : 'cuota ' + x.num) + (x.sinMonto ? ' · falta el monto en pesos' : ''), valor: '−' + F.pesos(x.monto), a: 'credito', attrs: `data-id="${esc(x.credito)}"`, chev: true })).join('') + '</ul>';
     if (L.otros.length) html += '<h3>Otros gastos</h3>' + lista(L.otros, '');
     html += boton('gasto', 'Anotar gasto');
-    html += '<p class="c-ayuda c-ayuda--hoja">Las compras con Master y LiderBCI no suman: son tarjetas de crédito. Lo que suma es el pago de Master, cuando llega su aviso o lo anotas en Master. Tampoco suman los depósitos en FAN, los abonos a Copec ni las transferencias a tus propias cuentas, que es dinero que se mueve entre cuentas tuyas. Las devoluciones de compras anuladas restan.</p>';
+    html += '<p class="c-ayuda c-ayuda--hoja">Las compras con Master y LiderBCI no suman: son tarjetas de crédito. Lo que suma es el pago de Master, cuando llega su aviso o lo anotas en Master. De Mis créditos suman los pagos de los créditos marcados así (no los que pagas por transferencia). Tampoco suman los depósitos en FAN, los abonos a Copec ni las transferencias a tus propias cuentas, que es dinero que se mueve entre cuentas tuyas. Las devoluciones de compras anuladas restan.</p>';
     return html + '<div class="c-pila"><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
   }
   if (t === 'ajustar') {
@@ -1344,8 +1348,12 @@ function contenidoHoja() {
   if (t === 'pago-cuota' || t === 'abono-credito') {
     const x = D.CR.lista.find((y) => y.c.id === hoja.id);
     if (!x) return '';
-    return `<form data-f="${t}"><h2>${t === 'pago-cuota' ? 'Pago de cuota' : 'Abono'}</h2><p>${esc(x.c.nombre)}${t === 'pago-cuota' ? ' · cuota ' + (x.e.k + 1) + ' de ' + x.e.n : ''}</p>` +
-      (t === 'abono-credito' ? campoMonto('monto', 'Monto del abono', '') : '') + campo('Fecha', `<input type="date" name="fecha" value="${h}" max="${h}" required>`) + pie('Registrar') + '</form>';
+    const suma = F.sumaAGasto(x.c), uf = x.c.moneda === 'UF';
+    const nota = suma ? '<p class="c-ayuda c-ayuda--hoja">Suma a los gastos del mes.</p>' : '<p class="c-ayuda c-ayuda--hoja">No suma a los gastos del mes: se paga por transferencia, que ya cuenta como gasto. Se cambia en «Editar datos».</p>';
+    return `<form data-f="${t}"><h2>${t === 'pago-cuota' ? 'Pago de cuota' : 'Abono'}</h2><p>${esc(x.c.nombre)}${t === 'pago-cuota' ? ' · cuota ' + (x.e.k + 1) + ' de ' + x.e.n + ' · ' + F.montoCredito(x.c.cuota, x.c) : ''}</p>` +
+      (t === 'abono-credito' ? campoMonto('monto', 'Monto del abono', '') : suma ? campoMonto('monto', uf ? 'Monto pagado en pesos' : 'Monto pagado', uf ? '' : x.c.cuota) +
+        (uf ? '<p class="c-ayuda" data-uf style="margin:8px 4px 0">Lo que se cargó en tu cuenta, con los seguros si vienen en el dividendo.</p>' : '') : '') +
+      campo('Fecha', `<input type="date" name="fecha" value="${h}" max="${h}" required>`) + nota + pie('Registrar') + '</form>';
   }
   if (t === 'credito') {
     const x = hoja.id ? (D.creditos.creditos || []).find((c) => c.id === hoja.id) : null;
@@ -1360,6 +1368,8 @@ function contenidoHoja() {
         `<div class="c-dos-campos">${campo('Tasa (%)', `<input type="text" name="tasa" inputmode="decimal" value="${v.tasa !== '' ? String(v.tasa).replace('.', ',') : ''}" required>`)}<fieldset class="c-campo"><legend>Tasa</legend>${chips('tasa_tipo', [['mensual', 'Mensual'], ['anual', 'Anual']], v.tasa_tipo)}</fieldset></div>` +
         campo('Ajuste (opcional, para cuadrar con el banco)', `<input type="text" name="ajuste" inputmode="decimal" value="${v.ajuste ? String(v.ajuste).replace('.', ',') : ''}" placeholder="0">`);
     }
+    const suma = hoja.v && hoja.v.suma_gasto != null ? hoja.v.suma_gasto : F.sumaAGasto(v);
+    html += `<label class="c-interruptor"><span>Sus pagos suman a los gastos del mes<small>Desactívalo si lo pagas por transferencia: la transferencia ya cuenta como gasto</small></span><input type="checkbox" name="suma_gasto"${suma ? ' checked' : ''}></label>`;
     return html + pie(x ? 'Guardar cambios' : 'Agregar crédito', x ? borrarBtn('crédito') : '') + '</form>';
   }
   if (t === 'importar') {
@@ -1374,7 +1384,7 @@ function contenidoHoja() {
       `<div class="c-pila"><button class="d-boton" data-a="importar">Traer ${esc(r.nombre)}</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>`;
   }
   if (t === 'ayuda') return '<h2>Cómo funciona Finanzas</h2>' +
-    '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Ingreso». <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los pagos de Master + los gastos que anotas con «Gasto». <b>Disponible</b> = ingresos − gastos.</p><p>Las compras con Master y LiderBCI no suman porque son tarjetas de crédito: lo que suma es el pago de la tarjeta. El comprobante de pago de Master llega solo y queda como pago en Master (baja lo que falta por pagar) y como gasto del mes; el pago en dólares solo como gasto. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
+    '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Ingreso». <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los pagos de Master + los pagos de cuota de Mis créditos que suman a gasto + los gastos que anotas con «Gasto». <b>Disponible</b> = ingresos − gastos.</p><p>Las compras con Master y LiderBCI no suman porque son tarjetas de crédito: lo que suma es el pago de la tarjeta. El comprobante de pago de Master llega solo y queda como pago en Master (baja lo que falta por pagar) y como gasto del mes; el pago en dólares solo como gasto. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
     '<h3>FAN y Copec</h3><p>Saldo = el saldo que ajustaste, más lo que entró y menos lo que salió desde ese momento. Las compras y giros de FAN y los cargos de Copec llegan solos con los avisos; los depósitos y abonos se anotan con +. FAN sigue una sola cuenta: los avisos de otra terminación no cuentan.</p>' +
     '<h3>Master</h3><p>Se lleva igual que el estado de cuenta del banco, por facturaciones: cada una va del día siguiente al cierre anterior hasta su cierre. Empieza desde un estado de cuenta (el de noviembre 2026) y desde ahí suma lo que llega por aviso o se anota.</p>' +
     '<p><b>Total a pagar</b> = saldo anterior (el monto facturado de la facturación anterior) − pagos + compras Titular + compras Adicional + cuotas + cargos − abonos. Es la misma cuenta del banco.</p>' +
@@ -1384,7 +1394,7 @@ function contenidoHoja() {
     '<h3>LiderBCI</h3><p>Se anota a mano. Total del periodo = compras − abonos y devoluciones. Puntos: 6 % en Lider, nada en Jumbo, Unimarc, Tottus, Santa Isabel, El 9 y Don Salva, y 1 % en el resto. Al pagar, «Cerrar periodo» guarda los puntos y deja el total en cero. Al tocar «Puntos» en el recuadro se abre su detalle, con los canjes y ajustes.</p>' +
     '<h3>Pagos del mes</h3><p>La lista de pagos de cada mes, en dos secciones. Avisa los pendientes de inicio de mes desde el día 5 y los de mitad de mes desde el 20.</p>' +
     '<h3>Mesadas</h3><p>Los aportes a Piti y Emi, con su asunto. En el Resumen se ve lo entregado en el mes.</p><p>Las transferencias a ellas se anotan solas como mesada: la primera vez que llega una transferencia a alguien, en Mesadas (o al tocarla) se dice si es de Piti, de Emi o de nadie, y se recuerda. Las mesadas no se suman a los gastos, porque la transferencia ya cuenta como gasto.</p>' +
-    '<h3>Mis créditos</h3><p>Al tocar un crédito se abre su página: cuotas pagadas en el anillo, deuda pagada en la barra, detalle y pagos registrados. Se vuelve con «Mis créditos» arriba a la izquierda o deslizando desde el borde izquierdo.</p><p>Se ingresan a mano. Saldo = valor presente de las cuotas que faltan con la tasa del crédito (la anual se divide por 12), más el ajuste; cada crédito se redondea a $10.000 y el total de consumo a $100.000. El hipotecario va en UF y no se suma al total. Las deudas con abonos no tienen interés: pendiente menos abonos.</p>' +
+    '<h3>Mis créditos</h3><p>Los pagos de cuota de los créditos marcados «Sus pagos suman a los gastos del mes» (en «Editar datos») suman a los gastos, por el monto en pesos que anotas al registrar el pago. Los que pagas por transferencia van sin marcar, porque la transferencia ya cuenta.</p><p>Al tocar un crédito se abre su página: cuotas pagadas en el anillo, deuda pagada en la barra, detalle y pagos registrados. Se vuelve con «Mis créditos» arriba a la izquierda o deslizando desde el borde izquierdo.</p><p>Se ingresan a mano. Saldo = valor presente de las cuotas que faltan con la tasa del crédito (la anual se divide por 12), más el ajuste; cada crédito se redondea a $10.000 y el total de consumo a $100.000. El hipotecario va en UF y no se suma al total. Las deudas con abonos no tienen interés: pendiente menos abonos.</p>' +
     '<h3>Dónde se guarda</h3><p>En GitHub (pablocarvallo/datos), a través de la función domesticas-api, con la llave de este iPhone. Sin conexión, los cambios esperan en el iPhone.</p>' +
     '<div class="c-pila"><button class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
   return '';
@@ -1393,6 +1403,7 @@ function abrirHoja(tipo, extraDatos) {
   hoja = Object.assign({ tipo }, extraDatos || {});
   const el = $('hoja'), fondo = $('fondoHoja');
   el.innerHTML = contenidoHoja();
+  if (tipo === 'pago-cuota') proponerDividendo();
   el.hidden = false; fondo.hidden = false; el.scrollTop = 0;
   requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('abierta'); fondo.classList.add('abierta'); }));
 }
@@ -1491,6 +1502,19 @@ function guardarMesada(mov, hija, recordar) {
     .forEach((x) => hacer('mesadas.json', { tipo: 'mesadaTransferencia', mov: x.mov, hija: x.hija, registrado: Date.now() }, 'mesada de ' + x.hija + ': ' + x.mov.comercio + ' ' + F.pesos(x.mov.monto)));
 }
 
+// Pago del hipotecario: propone cuota × UF de hoy (mindicador.cl) si el campo sigue vacío; si no se puede leer, se escribe
+async function proponerDividendo() {
+  const c = (vista('creditos.json').creditos || []).find((x) => x.id === hoja.id), campo = $('hoja').querySelector('input[name="monto"]');
+  if (!c || c.moneda !== 'UF' || !campo) return;
+  try {
+    const r = await fetch('https://mindicador.cl/api/uf', { cache: 'no-store' }), d = await r.json(), uf = d && d.serie && d.serie[0] && d.serie[0].valor;
+    if (!(uf > 0) || !hoja || hoja.tipo !== 'pago-cuota' || !campo.isConnected || campo.value) return;
+    campo.value = F.miles(c.cuota * uf);
+    const nota = $('hoja').querySelector('[data-uf]');
+    if (nota) nota.textContent = 'Propuesto: ' + F.ufTxt(c.cuota) + ' × UF de hoy (' + F.pesos(uf) + '). Corrígelo con lo que se cargó en tu cuenta, con los seguros si vienen en el dividendo.';
+  } catch (e) {}
+}
+
 /* ---------- Navegación ---------- */
 // Cambia de página. La de un crédito entra desde la derecha y, al volver, la lista de créditos queda donde estaba.
 let tPaso = 0, scrollLista = 0;
@@ -1550,7 +1574,7 @@ const ACCIONES = {
     repintarHoja(); avisar('Facturación reabierta', 'Ciérrala de nuevo cuando quieras');
   },
   tab(el) { irA(el.dataset.t); },
-  credito(el) { irA('credito', el.dataset.id); },
+  credito(el) { if (hoja) cerrarHoja(); irA('credito', el.dataset.id); },
   ir(el) {
     const d = el.dataset.ir;
     if (hoja) cerrarHoja();
@@ -1797,10 +1821,11 @@ const FORMULARIOS = {
     cerrarHoja(); avisar(previo ? 'Cambios guardados' : 'Aporte anotado', aporte.hija + ' · ' + F.pesos(monto));
   },
   'pago-cuota'(f) {
-    const fecha = f.fecha.value;
+    const fecha = f.fecha.value, monto = f.monto ? montoDe(f.monto.value) : null;
+    if (f.monto && !(monto > 0)) return errorHoja('Escribe el monto pagado en pesos: suma a los gastos del mes.');
     if (!F.esFecha(fecha)) return errorHoja('Indica la fecha del pago.');
-    hacer('creditos.json', { tipo: 'pagoCuota', idCredito: hoja.id, fecha }, 'pago de cuota ' + fecha);
-    cerrarHoja(); avisar('Pago registrado');
+    hacer('creditos.json', { tipo: 'pagoCuota', idCredito: hoja.id, fecha, ...(monto > 0 ? { monto } : {}) }, 'pago de cuota ' + fecha + (monto > 0 ? ' ' + F.pesos(monto) : ''));
+    cerrarHoja(); avisar('Pago registrado', monto > 0 ? 'Suma ' + F.pesos(monto) + ' a los gastos de ' + F.nombreMes(fecha.slice(0, 7)) : '');
   },
   'abono-credito'(f) {
     const monto = montoDe(f.monto.value), fecha = f.fecha.value;
@@ -1814,7 +1839,7 @@ const FORMULARIOS = {
     const nombre = String(f.nombre.value || '').trim().slice(0, 40), tipo = f.tipo.value;
     if (!nombre) return errorHoja('Escribe el nombre del crédito.');
     const previo = hoja.id ? (vista('creditos.json').creditos || []).find((c) => c.id === hoja.id) : null;
-    const c = Object.assign({}, previo || { id: F.nuevoId('cr'), pagos: [], abonos: [], creado: Date.now() }, { nombre, tipo, moneda: tipo === 'hipotecario' ? 'UF' : 'CLP' });
+    const c = Object.assign({}, previo || { id: F.nuevoId('cr'), pagos: [], abonos: [], creado: Date.now() }, { nombre, tipo, moneda: tipo === 'hipotecario' ? 'UF' : 'CLP', suma_gasto: !!(f.suma_gasto && f.suma_gasto.checked) });
     if (tipo === 'abonos') {
       const mi = montoDe(f.monto_inicial.value), pb = montoDe(f.pendiente_base.value);
       if (!(mi > 0)) return errorHoja('Escribe el monto inicial de la deuda.');
@@ -1867,6 +1892,7 @@ function alCambiar(ev) {
   if (fc && ev.target.name === 'tipo' && ev.type === 'change') {
     hoja.v = {}; ['nombre', 'cuota', 'plazo', 'pagadas_inicial', 'tasa', 'ajuste', 'monto_inicial', 'pendiente_base'].forEach((k) => { if (fc[k]) hoja.v[k] = fc[k].value; });
     hoja.v.tipo = ev.target.value; if (fc.tasa_tipo) hoja.v.tasa_tipo = fc.tasa_tipo.value;
+    if (fc.suma_gasto) hoja.v.suma_gasto = fc.suma_gasto.checked;
     repintarHoja(); return;
   }
   // Estado de cuenta: cambiar la fecha de cierre de la facturación en curso

@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.7.0';
+export const VERSION = '1.8.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -323,13 +323,14 @@ function liderVista(c, movs, hoy) {
 // giros y cargos, menos las devoluciones de compras anuladas), más las transferencias a otras personas (avisos del
 // Banco de Chile; las que van a una cuenta propia no llegan), los pagos de tarjeta y los gastos anotados a mano. Las
 // compras con Master y LiderBCI no cuentan: son tarjetas de crédito, y lo que se gasta con ellas sale cuando se paga
-// la tarjeta. Pagos de tarjeta: los pagos de Master (tipo «pago», por aviso o a mano) y los gastos con «tarjeta» (el
+// la tarjeta. Créditos: los pagos de cuota (y abonos) de Mis créditos que suman a gasto («suma_gasto»; los que se pagan
+// por transferencia no, porque la transferencia ya cuenta). Pagos de tarjeta: los pagos de Master (tipo «pago», por aviso o a mano) y los gastos con «tarjeta» (el
 // pago en dólares de Master o el de otra tarjeta, que llegan por aviso). Los depósitos en FAN y los abonos a Copec no
 // son ingresos: son dinero que se mueve entre cuentas propias.
 // Disponible = ingresos − gastos.
-export const FUENTES_GASTO = ['fan', 'copec', 'transferencias', 'tarjetas', 'otros'];
+export const FUENTES_GASTO = ['fan', 'copec', 'transferencias', 'tarjetas', 'creditos', 'otros'];
 export const esPagoTarjeta = (m) => !!m && ((m.cuenta === 'master' && m.tipo === 'pago') || (m.cuenta === 'flujo' && m.tipo === 'gasto' && !!m.tarjeta));
-export function flujoMes(cs, movs, ym) {
+export function flujoMes(cs, movs, ym, cr) {
   const fan = cuenta(cs, 'fan') || {};
   const delMes = movs.filter((m) => m && esFecha(m.fecha) && mesDe(m) === ym);
   // FAN sigue una sola cuenta (su terminación), igual que su saldo
@@ -340,9 +341,28 @@ export function flujoMes(cs, movs, ym) {
   const ingresos = de('ingreso'), transferencias = de('transferencia'), otros = de('gasto').filter((m) => !m.tarjeta);
   const tarjetas = ordenar(delMes.filter(esPagoTarjeta));
   const suma = (l) => l.reduce((s, m) => s + m.monto, 0);
-  const partes = { fan: neto(deFan), copec: neto(delMes.filter((m) => m.cuenta === 'copec')), transferencias: suma(transferencias), tarjetas: suma(tarjetas), otros: suma(otros) };
+  const creditos = pagosCreditosMes(cr, ym);
+  const partes = { fan: neto(deFan), copec: neto(delMes.filter((m) => m.cuenta === 'copec')), transferencias: suma(transferencias), tarjetas: suma(tarjetas), creditos: suma(creditos), otros: suma(otros) };
   const gastos = FUENTES_GASTO.reduce((s, k) => s + partes[k], 0), totalIngresos = suma(ingresos);
-  return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, lista: { ingresos, transferencias, tarjetas, otros } };
+  return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, lista: { ingresos, transferencias, tarjetas, creditos, otros } };
+}
+// ¿El pago de este crédito suma a los gastos del mes? Lo que se eligió («suma_gasto») o, si no, sí salvo las deudas con
+// abonos.
+export const sumaAGasto = (c) => (c && c.suma_gasto != null ? !!c.suma_gasto : !!c && c.tipo !== 'abonos');
+// Monto en pesos de un pago de cuota: el anotado o, en pesos, la cuota. En UF sin monto anotado no se sabe (0).
+export const montoPagoCredito = (c, p) => (p && p.monto > 0 ? p.monto : c.moneda === 'UF' ? 0 : +c.cuota || 0);
+// Pagos de cuota y abonos de un mes de los créditos que suman a gasto (el más nuevo primero)
+export function pagosCreditosMes(cr, ym) {
+  const out = [];
+  ((cr && cr.creditos) || []).filter(sumaAGasto).forEach((c) => {
+    const previas = c.pagadas_inicial || 0;
+    (c.pagos || []).forEach((p, i) => { if (p && esFecha(p.fecha) && p.fecha.slice(0, 7) === ym) {
+      const monto = montoPagoCredito(c, p);
+      out.push({ id: c.id + '|p' + i, credito: c.id, nombre: c.nombre, tipo: 'cuota', fecha: p.fecha, monto, num: Math.min(c.plazo, previas + i + 1), sinMonto: !(monto > 0) });
+    } });
+    (c.abonos || []).forEach((a, i) => { if (a && esFecha(a.fecha) && a.fecha.slice(0, 7) === ym && a.monto > 0) out.push({ id: c.id + '|a' + i, credito: c.id, nombre: c.nombre, tipo: 'abono', fecha: a.fecha, monto: a.monto }); });
+  });
+  return out.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1));
 }
 
 export function estadoCuentas(cs, movs, hoy) {
@@ -603,9 +623,10 @@ const CAMBIOS = {
     if (i >= 0) d.creditos[i] = Object.assign({}, d.creditos[i], credito); else d.creditos.push(credito);
   },
   borrarCredito(d, { idCredito }) { d.creditos = (d.creditos || []).filter((x) => x.id !== idCredito); },
-  pagoCuota(d, { idCredito, fecha }) {
+  // «monto»: lo que se pagó en pesos (para los gastos del mes); opcional
+  pagoCuota(d, { idCredito, fecha, monto }) {
     const c = (d.creditos || []).find((x) => x.id === idCredito);
-    if (c && (c.pagadas_inicial || 0) + (c.pagos || []).length < c.plazo) c.pagos = (c.pagos || []).concat({ fecha });
+    if (c && (c.pagadas_inicial || 0) + (c.pagos || []).length < c.plazo) c.pagos = (c.pagos || []).concat(monto > 0 ? { fecha, monto } : { fecha });
   },
   deshacerPago(d, { idCredito }) { const c = (d.creditos || []).find((x) => x.id === idCredito); if (c && (c.pagos || []).length) c.pagos = c.pagos.slice(0, -1); },
   abonoCredito(d, { idCredito, abono }) { const c = (d.creditos || []).find((x) => x.id === idCredito); if (c) c.abonos = (c.abonos || []).concat(abono); },
