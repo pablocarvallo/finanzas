@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.5.0';
+export const VERSION = '1.6.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -389,6 +389,23 @@ export function estadoMesadas(md, hoy) {
   return { personas, aportes, por, mes, total: aportes.reduce((s, a) => s + a.monto, 0), sugerencias: sugerencias.length ? sugerencias : ['Almuerzo', 'Ropa', 'Helados'] };
 }
 
+/* ---------- Mesadas por transferencia ---------- */
+// Las transferencias a una hija son mesadas: aportes con origen «transferencia» y el id del movimiento (mov). Como gasto
+// cuentan una sola vez, en «Ingresos y gastos» (las Mesadas no se suman a los gastos); aquí solo dicen cuánto recibe
+// cada hija. En mesadas.json, «destinatarios» recuerda de quién es cada destinatario ({ CLAVE: { nombre, hija } }, con
+// hija '' si no es mesada) y «no_mesada» guarda las transferencias que no son mesada aunque el destinatario sí lo sea
+// (se eliminó su aporte), para no volver a agregarlas.
+export const claveDestinatario = (nombre) => String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
+export const esTransferencia = (m) => !!m && m.cuenta === 'flujo' && m.tipo === 'transferencia';
+// Hija del destinatario: 'Piti', 'Emi', '' (no es mesada) o null (todavía no se decide)
+export function hijaDeDestinatario(md, nombre) { const x = ((md && md.destinatarios) || {})[claveDestinatario(nombre)]; return x ? x.hija || '' : null; }
+export const aporteDeMovimiento = (md, idMov) => ((md && md.aportes) || []).find((a) => a.mov === idMov) || null;
+const libres = (md, movs) => { const no = new Set((md && md.no_mesada) || []); return movs.filter((m) => esTransferencia(m) && !no.has(m.id) && !aporteDeMovimiento(md, m.id)); };
+// Transferencias a un destinatario que es de una hija y que todavía no tienen su aporte
+export function mesadasPendientes(md, movs) { return libres(md, movs).map((m) => ({ mov: m, hija: hijaDeDestinatario(md, m.comercio) })).filter((x) => x.hija); }
+// Transferencias cuyo destinatario todavía no se sabe si es de una hija (la más nueva primero)
+export function transferenciasPorAsignar(md, movs) { return ordenar(libres(md, movs).filter((m) => hijaDeDestinatario(md, m.comercio) === null)); }
+
 /* ---------- Mis créditos ---------- */
 // Las reglas de la app Mis créditos. Consumo (pesos) e hipotecario (UF): saldo = cuota × ((1+i)^D − 1) / (i × (1+i)^D)
 // + ajuste, con D = cuotas que faltan e i la tasa mensual (la anual se divide por 12). Cada crédito en pesos se redondea
@@ -554,7 +571,26 @@ const CAMBIOS = {
   reemplazarPagos(d, { estado }) { Object.keys(d).forEach((k) => { if (k !== 'ultimos_cambios') delete d[k]; }); Object.assign(d, estado); },
   // mesadas.json
   aporte(d, { aporte }) { d.aportes = (d.aportes || []).filter((x) => x.id !== aporte.id).concat(aporte); },
-  borrarAporte(d, { idAporte }) { d.aportes = (d.aportes || []).filter((x) => x.id !== idAporte); },
+  // Si el aporte venía de una transferencia, esa transferencia queda como «no es mesada»
+  borrarAporte(d, { idAporte }) {
+    const x = (d.aportes || []).find((a) => a.id === idAporte);
+    d.aportes = (d.aportes || []).filter((a) => a.id !== idAporte);
+    if (x && x.mov) d.no_mesada = (d.no_mesada || []).filter((id) => id !== x.mov).concat(x.mov).slice(-300);
+  },
+  // Una transferencia como mesada de una hija, o de ninguna (hija ''). Si ya tenía su aporte, conserva el asunto.
+  // «recordar»: el destinatario queda como de esa hija (o como «no es mesada») para las próximas transferencias.
+  mesadaTransferencia(d, { mov, hija, recordar, registrado }) {
+    const previo = (d.aportes || []).find((a) => a.mov === mov.id);
+    d.aportes = (d.aportes || []).filter((a) => a.mov !== mov.id);
+    d.no_mesada = (d.no_mesada || []).filter((id) => id !== mov.id);
+    if (hija) {
+      const asunto = previo ? previo.asunto : mov.mensaje ? mov.mensaje.charAt(0).toUpperCase() + mov.mensaje.slice(1) : 'Transferencia';
+      d.aportes.push({ id: previo ? previo.id : 'a-' + mov.id, hija, monto: mov.monto, asunto: String(asunto).slice(0, 40), fecha: mov.fecha,
+        registrado: previo ? previo.registrado : registrado || 0, origen: 'transferencia', mov: mov.id, destinatario: mov.comercio });
+    } else if (!recordar) d.no_mesada.push(mov.id);
+    if (recordar) d.destinatarios = Object.assign({}, d.destinatarios, { [claveDestinatario(mov.comercio)]: { nombre: mov.comercio, hija: hija || '' } });
+    if (d.no_mesada.length) d.no_mesada = d.no_mesada.slice(-300); else delete d.no_mesada;
+  },
   reemplazarMesadas(d, { aportes }) { d.aportes = aportes; },
   // creditos.json
   credito(d, { credito }) {

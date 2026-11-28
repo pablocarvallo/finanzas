@@ -857,6 +857,8 @@ function vistaResumen() {
   const ult = D.movs.slice().sort((a, b) => (F.momento(a) < F.momento(b) ? 1 : -1)).slice(0, 6);
   html += seccion('Últimos movimientos');
   html += ult.length ? '<ul class="d-lista d-vidrio">' + ult.map((m) => filaMov(m, { conCuenta: true, h })).join('') + '</ul>' : '<p class="c-texto">Todavía no hay movimientos. Llegan solos con los avisos del banco y de Copec, o tráelos desde Ajustes → Traer datos.</p>';
+  const porAsignar = F.transferenciasPorAsignar(D.mesadas, D.movs);
+  if (porAsignar.length) info.push({ tono: 'info', ir: 'mesadas', texto: porAsignar.length === 1 ? 'Transferencia a ' + porAsignar[0].comercio + ': ¿es mesada?' : porAsignar.length + ' transferencias por asignar en Mesadas' });
   if (info.length) html += seccion('Por completar') + listaAvisos(info);
   return html + estadoSync();
 }
@@ -990,6 +992,11 @@ function vistaMesadas() {
   html += '<div class="c-dos">' + M.personas.map((p) => `<article class="d-vidrio c-hija"><span class="c-cuenta-etq">${p} · en total</span><div class="c-cuenta-cifra">${F.pesos(M.por[p].total)}</div><div class="c-cuenta-det">${M.por[p].n} ${F.plural(M.por[p].n, 'aporte', 'aportes')}</div></article>`).join('') + '</div>';
   html += `<p class="c-texto">Total entregado a las dos: <b>${F.pesos(M.total)}</b>.</p>`;
   html += '<div class="c-acciones"><button class="d-boton" data-a="hoja" data-h="aporte">Anotar aporte</button></div>';
+  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Anota aquí lo que no pagues por transferencia. Las mesadas no se suman otra vez a los gastos: las transferencias ya cuentan.</p>`;
+  const porAsignar = F.transferenciasPorAsignar(D.mesadas, D.movs);
+  if (porAsignar.length) html += seccion('Transferencias por asignar') + '<p class="c-nota" style="margin:-2px 20px 10px">Toca una para decir si es mesada de ' + M.personas.join(' o de ') + '. Se recuerda para las próximas transferencias a esa persona.</p>' +
+    '<ul class="d-lista d-vidrio">' + porAsignar.slice(0, 6).map((m) => filaMov(m, { h, sinTipo: true })).join('') + '</ul>' +
+    (porAsignar.length > 6 ? `<p class="c-nota">Y ${porAsignar.length - 6} más.</p>` : '');
   const filtro = M.personas.includes(ui.hija) ? ui.hija : '';
   html += seccion('Historial') + `<div class="d-segmentos c-segmentos" role="group" aria-label="Filtrar" style="margin-top:0;margin-bottom:12px">` +
     [['', 'Todas']].concat(M.personas.map((p) => [p, p])).map(([v, t]) => `<button data-a="hija" data-v="${v}" aria-pressed="${filtro === v}">${t}</button>`).join('') + '</div>';
@@ -999,7 +1006,7 @@ function vistaMesadas() {
   meses.slice(0, 12).forEach((mm) => {
     const xs = lista.filter((a) => a.fecha.slice(0, 7) === mm);
     html += `<div class="d-seccion" style="margin-top:14px"><h3 class="c-subtitulo">${F.tituloMes(mm)}</h3><span class="c-seccion-nota">${F.pesos(xs.reduce((s, a) => s + a.monto, 0))}</span></div>` +
-      '<ul class="d-lista d-vidrio">' + xs.map((a) => fila({ icono: 'alcancia', titulo: esc(a.asunto || 'Sin asunto'), sub: esc(a.hija) + ' · ' + cuando(a.fecha, h), valor: F.pesos(a.monto), a: 'hoja', attrs: `data-h="aporte" data-id="${esc(a.id)}"` })).join('') + '</ul>';
+      '<ul class="d-lista d-vidrio">' + xs.map((a) => fila({ icono: a.origen === 'transferencia' ? 'envia' : 'alcancia', titulo: esc(a.asunto || 'Sin asunto'), sub: esc(a.hija) + ' · ' + cuando(a.fecha, h) + (a.origen === 'transferencia' ? ' · transferencia' : ''), valor: F.pesos(a.monto), a: 'hoja', attrs: `data-h="aporte" data-id="${esc(a.id)}"` })).join('') + '</ul>';
   });
   return html + estadoSync();
 }
@@ -1110,6 +1117,14 @@ function vistaAjustes() {
 }
 
 /* ---------- Hojas ---------- */
+// En la hoja de una transferencia: si es mesada de una hija, y si eso vale para las próximas transferencias a esa persona
+function campoMesada(D, m) {
+  const md = D.mesadas, ap = F.aporteDeMovimiento(md, m.id), rec = F.hijaDeDestinatario(md, m.comercio);
+  const hija = hoja.v && hoja.v.mesada != null ? hoja.v.mesada : ap ? ap.hija : '';
+  return `<fieldset class="c-campo"><legend>¿Es mesada?</legend>${chips('mesada', [['', 'No']].concat(D.M.personas.map((p) => [p, p])), hija)}` +
+    `<label class="c-interruptor"><span>Recordar para ${esc(m.comercio)}<small>${rec ? 'Hoy: mesada de ' + esc(rec) : rec === '' ? 'Hoy: no es mesada' : 'Las próximas transferencias se asignan solas'}</small></span>` +
+    `<input type="checkbox" name="recordar"${rec === null || rec === hija ? ' checked' : ''}></label></fieldset>`;
+}
 const chips = (nombre, ops, val) => `<div class="c-chips">${ops.map(([v, t]) => `<input type="radio" name="${nombre}" id="${nombre}-${v}" value="${v}"${String(val) === String(v) ? ' checked' : ''}><label for="${nombre}-${v}">${t}</label>`).join('')}</div>`;
 const campo = (etq, html) => `<label class="c-campo"><span>${etq}</span>${html}</label>`;
 const campoMonto = (nombre, etq, v) => campo(etq, `<div class="c-prefijo"><b>$</b><input type="text" name="${nombre}" inputmode="numeric" autocomplete="off" placeholder="0" value="${v != null && v !== '' ? F.miles(v).replace('−', '-') : ''}"></div>`);
@@ -1133,7 +1148,7 @@ function contenidoHoja() {
     const etqTipo = { compra: 'Compra', giro: 'Giro', deposito: 'Depósito', cargo: 'Cargo', abono: 'Abono', pago: 'Pago', devolucion: 'Devolución', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
     const titulo = tef ? 'Transferencia' : flujo ? (m ? F.NOMBRE_TIPO[v.tipo] : 'Anotar ' + F.NOMBRE_TIPO[v.tipo].toLowerCase()) : m ? 'Movimiento' : 'Anotar movimiento';
     let html = `<form data-f="mov"><h2>${titulo}</h2>`;
-    if (tef) html += `<p>Llegó con el aviso de transferencia del Banco de Chile${m.desde ? ', desde la ' + esc(m.desde) : ''}${m.banco ? ', a ' + esc(m.banco) : ''}${m.mensaje ? '. Mensaje: «' + esc(m.mensaje) + '»' : ''}. Cuenta como gasto del mes; si no lo es, elimínala.</p>`;
+    if (tef) html += `<p>Llegó con el aviso de transferencia del Banco de Chile${m.desde ? ', desde la ' + esc(m.desde) : ''}${m.banco ? ', a ' + esc(m.banco) : ''}${m.mensaje ? '. Mensaje: «' + esc(m.mensaje) + '»' : ''}. Cuenta como gasto del mes; si no lo es, elimínala.</p>` + campoMesada(D, m);
     else if (m && m.origen === 'aviso') html += '<p>Llegó con un aviso del banco o de Copec.</p>';
     else if (flujo && !m) html += `<p>${v.tipo === 'ingreso' ? 'Suma a los ingresos del mes de la fecha que indiques.' : 'Un gasto que no pasa por FAN ni por Copec, por ejemplo en efectivo. Suma a los gastos del mes.'}</p>`;
     if (flujo) html += '<input type="hidden" name="cuenta" value="flujo">';
@@ -1315,7 +1330,9 @@ function contenidoHoja() {
   if (t === 'aporte') {
     const M = D.M, x = hoja.id ? M.aportes.find((a) => a.id === hoja.id) : null;
     const v = x || { hija: M.personas.includes(ui.hija) ? ui.hija : M.personas[0], monto: '', asunto: '', fecha: h };
+    const deTef = x && x.origen === 'transferencia';
     return `<form data-f="aporte"><h2>${x ? 'Aporte' : 'Anotar aporte'}</h2>` +
+      (deTef ? `<p>Llegó con la transferencia a ${esc(x.destinatario || 'la hija')}. Como gasto ya cuenta en «Ingresos y gastos»; aquí solo queda como mesada. Si la eliminas, la transferencia sigue como gasto y no vuelve a anotarse como mesada.</p>` : '') +
       `<fieldset class="c-campo"><legend>Para</legend>${chips('hija', M.personas.map((p) => [p, p]), v.hija)}</fieldset>` + campoMonto('monto', 'Monto', v.monto) +
       campo('Asunto', `<input type="text" name="asunto" maxlength="40" autocapitalize="sentences" value="${esc(v.asunto)}" placeholder="Ej. almuerzo">`) +
       `<div class="c-chips" style="margin-top:10px">${M.sugerencias.map((t2) => `<button type="button" class="c-mini c-mini--discreto" data-a="sugerencia" data-v="${esc(t2)}">${esc(t2)}</button>`).join('')}</div>` +
@@ -1363,7 +1380,7 @@ function contenidoHoja() {
     '<p><b>Cerrar la facturación</b>: cuando llega el estado de cuenta, copia el monto facturado y el cupo utilizado. Si no cuadran con lo calculado, el extracto muestra la diferencia. Disponible = cupo − utilizado.</p>' +
     '<h3>LiderBCI</h3><p>Se anota a mano. Total del periodo = compras − abonos y devoluciones. Puntos: 6 % en Lider, nada en Jumbo, Unimarc, Tottus, Santa Isabel, El 9 y Don Salva, y 1 % en el resto. Al pagar, «Cerrar periodo» guarda los puntos y deja el total en cero. Al tocar «Puntos» en el recuadro se abre su detalle, con los canjes y ajustes.</p>' +
     '<h3>Pagos del mes</h3><p>La lista de pagos de cada mes, en dos secciones. Avisa los pendientes de inicio de mes desde el día 5 y los de mitad de mes desde el 20.</p>' +
-    '<h3>Mesadas</h3><p>Los aportes a Piti y Emi, con su asunto. En el Resumen se ve lo entregado en el mes.</p>' +
+    '<h3>Mesadas</h3><p>Los aportes a Piti y Emi, con su asunto. En el Resumen se ve lo entregado en el mes.</p><p>Las transferencias a ellas se anotan solas como mesada: la primera vez que llega una transferencia a alguien, en Mesadas (o al tocarla) se dice si es de Piti, de Emi o de nadie, y se recuerda. Las mesadas no se suman a los gastos, porque la transferencia ya cuenta como gasto.</p>' +
     '<h3>Mis créditos</h3><p>Al tocar un crédito se abre su página: cuotas pagadas en el anillo, deuda pagada en la barra, detalle y pagos registrados. Se vuelve con «Mis créditos» arriba a la izquierda o deslizando desde el borde izquierdo.</p><p>Se ingresan a mano. Saldo = valor presente de las cuotas que faltan con la tasa del crédito (la anual se divide por 12), más el ajuste; cada crédito se redondea a $10.000 y el total de consumo a $100.000. El hipotecario va en UF y no se suma al total. Las deudas con abonos no tienen interés: pendiente menos abonos.</p>' +
     '<h3>Dónde se guarda</h3><p>En GitHub (pablocarvallo/datos), a través de la función domesticas-api, con la llave de este iPhone. Sin conexión, los cambios esperan en el iPhone.</p>' +
     '<div class="c-pila"><button class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
@@ -1459,6 +1476,18 @@ function valoresMov(f) {
   return v;
 }
 
+// Una transferencia como mesada (o no). Con «recordar», el destinatario queda asignado y sus otras transferencias sin
+// asignar (de los meses cargados) pasan a ser mesadas de esa hija.
+function guardarMesada(mov, hija, recordar) {
+  const D = datos(), ap = F.aporteDeMovimiento(D.mesadas, mov.id), rec = F.hijaDeDestinatario(D.mesadas, mov.comercio);
+  const cambia = (ap ? ap.hija : '') !== hija || (ap && (ap.monto !== mov.monto || ap.fecha !== mov.fecha)) || (recordar && rec !== hija) || (!hija && !ap && !recordar && rec === null);
+  if (cambia) hacer('mesadas.json', { tipo: 'mesadaTransferencia', mov, hija, recordar, registrado: Date.now() }, hija ? 'mesada de ' + hija + ': ' + mov.comercio + ' ' + F.pesos(mov.monto) : 'no es mesada: ' + mov.comercio);
+  if (!recordar || !hija) return;
+  const clave = F.claveDestinatario(mov.comercio);
+  F.mesadasPendientes(vista('mesadas.json'), datos().movs).filter((x) => x.mov.id !== mov.id && F.claveDestinatario(x.mov.comercio) === clave)
+    .forEach((x) => hacer('mesadas.json', { tipo: 'mesadaTransferencia', mov: x.mov, hija: x.hija, registrado: Date.now() }, 'mesada de ' + x.hija + ': ' + x.mov.comercio + ' ' + F.pesos(x.mov.monto)));
+}
+
 /* ---------- Navegación ---------- */
 // Cambia de página. La de un crédito entra desde la derecha y, al volver, la lista de créditos queda donde estaba.
 let tPaso = 0, scrollLista = 0;
@@ -1522,6 +1551,7 @@ const ACCIONES = {
   ir(el) {
     const d = el.dataset.ir;
     if (hoja) cerrarHoja();
+    if (d === 'mesadas') { irA('mesadas'); return; }
     if (d === 'pagos') ui.tab = 'pagos'; else { ui.tab = 'cuentas'; ui.cuenta = d; }
     guardarLS(CL.ui, ui); window.scrollTo(0, 0); render();
   },
@@ -1554,6 +1584,7 @@ const ACCIONES = {
     if (t === 'mov') {
       const m = datos().movs.find((x) => x.id === hoja.id);
       if (m) hacer(F.archivoMes(F.mesDe(m)), { tipo: 'borrarMovimiento', idMov: m.id }, 'elimina ' + (m.comercio || m.tipo) + ' de ' + NOMBRE[m.cuenta]);
+      if (m && F.aporteDeMovimiento(datos().mesadas, m.id)) hacer('mesadas.json', { tipo: 'mesadaTransferencia', mov: m, hija: '' }, 'quita la mesada de una transferencia eliminada');
     } else if (t === 'puntos') hacer('cuentas.json', { tipo: 'borrarPuntos', idMov: hoja.id }, 'elimina movimiento de puntos');
     else if (t === 'pago') hacer('pagos.json', { tipo: 'pagoBorrar', idPago: hoja.id }, 'elimina un pago');
     else if (t === 'aporte') hacer('mesadas.json', { tipo: 'borrarAporte', idAporte: hoja.id }, 'elimina un aporte');
@@ -1708,6 +1739,7 @@ const FORMULARIOS = {
     if (previo && F.mesDe(previo) !== F.mesDe(mov)) hacer(F.archivoMes(F.mesDe(previo)), { tipo: 'borrarMovimiento', idMov: previo.id }, 'mueve ' + mov.comercio + ' de mes');
     const donde = cuenta === 'flujo' ? '' : ' en ' + NOMBRE[cuenta];
     hacer(F.archivoMes(F.mesDe(mov)), { tipo: 'movimiento', mov }, (previo ? 'corrige ' : 'anota ') + F.NOMBRE_TIPO[mov.tipo].toLowerCase() + donde + ': ' + mov.comercio + ' ' + F.pesos(mov.monto));
+    if (F.esTransferencia(mov) && f.mesada) guardarMesada(mov, f.mesada.value, !!(f.recordar && f.recordar.checked));
     if (cuenta === 'flujo') flujoYm = F.mesDe(mov) === h.slice(0, 7) ? null : F.mesDe(mov);
     if (hoja.volver === 'flujo') abrirHoja('flujo'); else cerrarHoja();
     avisar(previo ? 'Cambios guardados' : cuenta === 'flujo' ? F.NOMBRE_TIPO[mov.tipo] + ' anotado' : 'Movimiento anotado', (cuenta === 'flujo' ? (mov.tipo === 'ingreso' ? 'Ingresos' : 'Gastos') + ' de ' + F.nombreMes(F.mesDe(mov)) : NOMBRE[cuenta]) + ' · ' + (F.signo(mov) > 0 ? '+' : '−') + F.pesos(mov.monto));
@@ -1757,7 +1789,7 @@ const FORMULARIOS = {
     if (!asunto) return errorHoja('Escribe el asunto, por ejemplo almuerzo.');
     if (!F.esFecha(fecha) || fecha > h) return errorHoja('Indica una fecha que no sea futura.');
     const previo = hoja.id ? datos().M.aportes.find((a) => a.id === hoja.id) : null;
-    const aporte = { id: hoja.id || F.nuevoId('a'), hija: f.hija.value, monto, asunto: asunto.charAt(0).toUpperCase() + asunto.slice(1), fecha, registrado: previo ? previo.registrado : Date.now() };
+    const aporte = Object.assign({}, previo || {}, { id: hoja.id || F.nuevoId('a'), hija: f.hija.value, monto, asunto: asunto.charAt(0).toUpperCase() + asunto.slice(1), fecha, registrado: previo ? previo.registrado : Date.now() });
     hacer('mesadas.json', { tipo: 'aporte', aporte }, (previo ? 'corrige aporte a ' : 'aporte a ') + aporte.hija + ': ' + aporte.asunto + ' ' + F.pesos(monto));
     cerrarHoja(); avisar(previo ? 'Cambios guardados' : 'Aporte anotado', aporte.hija + ' · ' + F.pesos(monto));
   },

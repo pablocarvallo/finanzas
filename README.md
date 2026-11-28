@@ -13,7 +13,9 @@ Mis créditos.
   como el estado de cuenta del banco (ver «Master» más abajo). LiderBCI: al tocar «Puntos» en el recuadro se abre su
   detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida.
 - **Pagos**: pagos del mes en dos secciones, mes nuevo e historial.
-- **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial.
+- **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial. Las transferencias a ellas se
+  anotan solas como mesada: la primera transferencia a cada persona aparece en «Transferencias por asignar» (y en «Por
+  completar» del Resumen) para decir si es de Piti, de Emi o de nadie, y se recuerda.
 - **Mis créditos**: consumo, hipotecario (UF) y deudas con abonos; pagos de cuota, abonos, saldo y término estimado.
   Al tocar un crédito se abre su página a pantalla completa (sin la barra de pestañas): saldo, anillo con las cuotas
   pagadas (o la parte abonada), barra de la deuda pagada, detalle, pagos o abonos registrados y sus botones. «‹ Mis
@@ -55,7 +57,12 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
 - Ingresos y gastos del mes (`flujoMes`): ingresos = los anotados a mano; gastos = lo que salió de FAN (de su cuenta) y
   de Copec, menos las devoluciones, + las transferencias a otras personas + los gastos anotados a mano. Master y LiderBCI
   no cuentan (tarjetas de crédito), ni los depósitos en FAN, los abonos a Copec o las transferencias a cuentas propias
-  (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte.
+  (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte: se pagan por
+  transferencia, que ya cuenta como gasto.
+- Mesadas por transferencia: en `mesadas.json`, `destinatarios` ({ CLAVE: { nombre, hija } }, hija '' si no es mesada)
+  dice de quién es cada destinatario; el aporte de una transferencia lleva `origen: "transferencia"` y `mov` (id del
+  movimiento). `no_mesada` guarda las transferencias cuyo aporte se eliminó, para no volver a agregarlo. La tarea «Leer
+  avisos» anota sola la mesada de cada transferencia nueva a un destinatario asignado.
 - Mis créditos: saldo = valor presente de las cuotas que faltan + ajuste, redondeado a $10.000 (total de consumo a
   $100.000); hipotecario en UF, fuera del total; deudas con abonos = pendiente − abonos.
 

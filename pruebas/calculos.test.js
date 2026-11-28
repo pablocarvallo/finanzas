@@ -356,3 +356,38 @@ test('Ingresos, gastos y transferencias no cambian los saldos de las cuentas', (
   assert.deepEqual([F.signo({ tipo: 'ingreso' }), F.signo({ tipo: 'gasto' }), F.signo({ tipo: 'transferencia' })], [1, -1, -1]);
   assert.deepEqual(F.TIPOS_DE.flujo, ['ingreso', 'gasto']);
 });
+
+test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y no sumar dos veces al gasto', () => {
+  const tef = (id, nombre, monto, fecha, mensaje) => ({ id, origen: 'aviso', cuenta: 'flujo', tipo: 'transferencia', comercio: nombre, monto, fecha, hora: '09:00', ...(mensaje ? { mensaje } : {}) });
+  const t1 = tef('tef|A1', 'Ana Soto', 20000, '2026-11-02', 'mes'), t2 = tef('tef|A2', 'ANA SOTO', 5000, '2026-11-10');
+  const t3 = tef('tef|B1', 'Gasfíter Pérez', 45000, '2026-11-05'), t4 = tef('tef|C1', 'Luisa Soto', 15000, '2026-11-06');
+  const movs = [t1, t2, t3, t4];
+  let md = { personas: ['Piti', 'Emi'], aportes: [{ id: 'a1', hija: 'Emi', monto: 3500, asunto: 'Almuerzo', fecha: '2026-11-09', registrado: 1 }] };
+  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|A2', 'tef|C1', 'tef|B1', 'tef|A1']);
+  assert.equal(F.mesadasPendientes(md, movs).length, 0);
+  // La primera transferencia a Ana es de Piti, y se recuerda: la segunda (con el nombre en mayúsculas) queda pendiente
+  md = F.aplicar('mesadas.json', md, { id: 'k1', tipo: 'mesadaTransferencia', mov: t1, hija: 'Piti', recordar: true, registrado: 10 });
+  assert.deepEqual(F.aporteDeMovimiento(md, 'tef|A1'), { id: 'a-tef|A1', hija: 'Piti', monto: 20000, asunto: 'Mes', fecha: '2026-11-02', registrado: 10, origen: 'transferencia', mov: 'tef|A1', destinatario: 'Ana Soto' });
+  assert.equal(F.hijaDeDestinatario(md, 'Ána  Soto'), 'Piti');
+  assert.deepEqual(F.mesadasPendientes(md, movs).map((x) => [x.mov.id, x.hija]), [['tef|A2', 'Piti']]);
+  md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t2, hija: 'Piti', registrado: 11 });
+  assert.equal(F.mesadasPendientes(md, movs).length, 0);
+  // El gasfíter no es mesada (y se recuerda); la de Luisa es de Emi solo esta vez
+  md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t3, hija: '', recordar: true });
+  md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t4, hija: 'Emi' });
+  assert.equal(F.hijaDeDestinatario(md, 'Gasfíter Pérez'), '');
+  assert.equal(F.hijaDeDestinatario(md, 'Luisa Soto'), null);
+  assert.equal(F.transferenciasPorAsignar(md, movs).length, 0);
+  const M = F.estadoMesadas(md, '2026-11-28');
+  assert.deepEqual([M.por.Piti.mes, M.por.Emi.mes], [25000, 18500]);
+  // Cambiar de hija conserva el asunto corregido; eliminar el aporte deja la transferencia como «no es mesada»
+  md = F.aplicar('mesadas.json', md, { tipo: 'aporte', aporte: Object.assign({}, F.aporteDeMovimiento(md, 'tef|A1'), { asunto: 'Mesada' }) });
+  md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t1, hija: 'Emi' });
+  assert.deepEqual([F.aporteDeMovimiento(md, 'tef|A1').hija, F.aporteDeMovimiento(md, 'tef|A1').asunto], ['Emi', 'Mesada']);
+  md = F.aplicar('mesadas.json', md, { tipo: 'borrarAporte', idAporte: 'a-tef|A2' });
+  assert.deepEqual(md.no_mesada, ['tef|A2']);
+  assert.equal(F.mesadasPendientes(md, movs).length, 0);
+  assert.equal(F.transferenciasPorAsignar(md, movs).length, 0);
+  // Las mesadas no cambian los gastos: las transferencias cuentan una vez
+  assert.equal(F.flujoMes(cuentas(), movs, '2026-11').partes.transferencias, 85000);
+});
