@@ -6,8 +6,8 @@ Mis créditos.
 
 ## Pestañas
 
-- **Resumen**: arriba, ingresos, gastos y disponible del mes, con los botones «Ingreso» y «Gasto» para anotarlos (al
-  tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores); después, las cuatro cuentas con su
+- **Resumen**: arriba, ingresos, gastos y disponible del mes, con el botón «Nuevo registro» para anotar un ingreso o
+  un gasto (el tipo se elige al anotarlo; al tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores); después, las cuatro cuentas con su
   total, avisos, mesadas y créditos, y los últimos movimientos. Desde ahí se abren Mesadas y Mis créditos.
 - **Cuentas**: FAN, Master, LiderBCI y Copec con su saldo, utilizado o total del periodo y movimientos. Master se lleva
   como el estado de cuenta del banco (ver «Master» más abajo). LiderBCI: al tocar «Puntos» en el recuadro se abre su

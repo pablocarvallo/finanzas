@@ -833,14 +833,14 @@ function tarjetaCuenta(id, e) {
 }
 // Primer cuadro del Resumen: ingresos, gastos y disponible del mes. Ingresos a mano; gastos = FAN + Copec +
 // transferencias + gastos anotados (Master y LiderBCI no cuentan). Al tocar ingresos o gastos se abre el detalle.
+// Un solo botón, «Nuevo registro», anota un ingreso o un gasto: el tipo se elige en la hoja.
 function tarjetaFlujo(FL) {
   const ver = 'data-a="hoja" data-h="flujo"';
   return `<section class="d-heroe c-flujo"><span class="d-etiqueta">Disponible en ${F.nombreMes(FL.ym)}</span>` +
     `<span class="d-cifra-grande${Math.abs(FL.disponible) >= 1e8 ? ' c-cifra-chica' : ''}">${F.pesos(FL.disponible)}</span>` +
     `<div class="d-pie"><button class="c-pie-boton" ${ver} aria-label="Ingresos del mes: ${F.pesos(FL.ingresos)}. Ver detalle">Ingresos<b>${F.pesos(FL.ingresos)}${ico('chev', 15, 2.6)}</b></button>` +
     `<button class="c-pie-boton" ${ver} aria-label="Gastos del mes: ${F.pesos(FL.gastos)}. Ver detalle">Gastos<b>${F.pesos(FL.gastos)}${ico('chev', 15, 2.6)}</b></button></div>` +
-    `<div class="c-flujo-botones"><button class="c-flujo-boton" data-a="anotar-flujo" data-tipo="ingreso">${ico('mas', 16, 2.6)}Ingreso</button>` +
-    `<button class="c-flujo-boton" data-a="anotar-flujo" data-tipo="gasto">${ico('mas', 16, 2.6)}Gasto</button></div></section>`;
+    `<div class="c-flujo-botones"><button class="c-flujo-boton" data-a="anotar-flujo">${ico('mas', 16, 2.6)}Nuevo registro</button></div></section>`;
 }
 function vistaResumen() {
   const D = datos(), { E, h } = D, ym = h.slice(0, 7);
@@ -1147,7 +1147,7 @@ function contenidoHoja() {
     if (v.cuenta === 'master' && v.tipo === 'cuota') v.tipo = 'compra';
     if (!tipos.includes(v.tipo)) v.tipo = tipos[0];
     const etqTipo = { compra: 'Compra', giro: 'Giro', deposito: 'Depósito', cargo: 'Cargo', abono: 'Abono', pago: 'Pago', devolucion: 'Devolución', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
-    const titulo = tef ? 'Transferencia' : flujo ? (m ? F.NOMBRE_TIPO[v.tipo] : 'Anotar ' + F.NOMBRE_TIPO[v.tipo].toLowerCase()) : m ? 'Movimiento' : 'Anotar movimiento';
+    const titulo = tef ? 'Transferencia' : flujo ? (m ? F.NOMBRE_TIPO[v.tipo] : hoja.nuevoRegistro ? 'Nuevo registro' : 'Anotar ' + F.NOMBRE_TIPO[v.tipo].toLowerCase()) : m ? 'Movimiento' : 'Anotar movimiento';
     let html = `<form data-f="mov"><h2>${titulo}</h2>`;
     if (tef) html += `<p>Llegó con el aviso de transferencia del Banco de Chile${m.desde ? ', desde la ' + esc(m.desde) : ''}${m.banco ? ', a ' + esc(m.banco) : ''}${m.mensaje ? '. Mensaje: «' + esc(m.mensaje) + '»' : ''}. Cuenta como gasto del mes; si no lo es, elimínala.</p>` + campoMesada(D, m);
     else if (m && m.origen === 'aviso' && F.esPagoTarjeta(m)) html += `<p>Llegó con el comprobante de pago de tarjeta del Banco de Chile${m.terminacion ? ' (****' + esc(m.terminacion) + ')' : ''}. ${m.cuenta === 'master' ? 'Baja lo que falta por pagar en Master y' : 'No cambia Master (es la deuda en dólares u otra tarjeta), pero'} cuenta como gasto del mes.</p>`;
@@ -1384,7 +1384,7 @@ function contenidoHoja() {
       `<div class="c-pila"><button class="d-boton" data-a="importar">Traer ${esc(r.nombre)}</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>`;
   }
   if (t === 'ayuda') return '<h2>Cómo funciona Finanzas</h2>' +
-    '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Ingreso». <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los pagos de Master + los pagos de cuota de Mis créditos que suman a gasto + los gastos que anotas con «Gasto». <b>Disponible</b> = ingresos − gastos.</p><p>Las compras con Master y LiderBCI no suman porque son tarjetas de crédito: lo que suma es el pago de la tarjeta. El comprobante de pago de Master llega solo y queda como pago en Master (baja lo que falta por pagar) y como gasto del mes; el pago en dólares solo como gasto. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
+    '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Nuevo registro» (tipo Ingreso). <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los pagos de Master + los pagos de cuota de Mis créditos que suman a gasto + los gastos que anotas con «Nuevo registro» (tipo Gasto). <b>Disponible</b> = ingresos − gastos.</p><p>Las compras con Master y LiderBCI no suman porque son tarjetas de crédito: lo que suma es el pago de la tarjeta. El comprobante de pago de Master llega solo y queda como pago en Master (baja lo que falta por pagar) y como gasto del mes; el pago en dólares solo como gasto. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
     '<h3>FAN y Copec</h3><p>Saldo = el saldo que ajustaste, más lo que entró y menos lo que salió desde ese momento. Las compras y giros de FAN y los cargos de Copec llegan solos con los avisos; los depósitos y abonos se anotan con +. FAN sigue una sola cuenta: los avisos de otra terminación no cuentan.</p>' +
     '<h3>Master</h3><p>Se lleva igual que el estado de cuenta del banco, por facturaciones: cada una va del día siguiente al cierre anterior hasta su cierre. Empieza desde un estado de cuenta (el de noviembre 2026) y desde ahí suma lo que llega por aviso o se anota.</p>' +
     '<p><b>Total a pagar</b> = saldo anterior (el monto facturado de la facturación anterior) − pagos + compras Titular + compras Adicional + cuotas + cargos − abonos. Es la misma cuenta del banco.</p>' +
@@ -1562,10 +1562,11 @@ const ACCIONES = {
   },
   'extracto-ver'(el) { if (!hoja) return; hoja.f = el.dataset.f; repintarHoja(); $('hoja').scrollTop = 0; },
   'flujo-ver'(el) { if (!hoja) return; flujoYm = el.dataset.m === hoy().slice(0, 7) ? null : el.dataset.m; repintarHoja(); $('hoja').scrollTop = 0; },
-  // Anotar un ingreso o un gasto (cuenta «flujo»), desde el Resumen o desde la hoja de ingresos y gastos
+  // Anotar un ingreso o un gasto (cuenta «flujo»), desde el Resumen o desde la hoja de ingresos y gastos.
+  // «Nuevo registro» (Resumen) no trae tipo: abre en Gasto y en la hoja se elige Ingreso o Gasto.
   'anotar-flujo'(el) {
-    const volver = hoja && hoja.tipo === 'flujo' ? 'flujo' : null;
-    abrirHoja('mov', { v: { cuenta: 'flujo', tipo: el.dataset.tipo === 'ingreso' ? 'ingreso' : 'gasto' }, volver });
+    const volver = hoja && hoja.tipo === 'flujo' ? 'flujo' : null, tipo = el.dataset.tipo;
+    abrirHoja('mov', { v: { cuenta: 'flujo', tipo: tipo === 'ingreso' ? 'ingreso' : 'gasto' }, volver, nuevoRegistro: !tipo });
   },
   reabrir() {
     if (!hoja || !hoja.f) return;
