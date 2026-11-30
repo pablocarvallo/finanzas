@@ -483,3 +483,67 @@ test('Borrar meses anteriores: se borran los movimientos que ya no cambian nada 
   const sinPeriodo = F.aplicar('cuentas.json', cs, { id: 'k8', tipo: 'ajustesCuenta', cuenta: 'liderbci', valores: { periodo_desde: null } });
   assert.equal(F.planBorrarMeses(sinPeriodo, movs, '2027-01', hoy).quedan['liderbci-periodo'], 2);
 });
+
+test('Borrar hasta una fecha: FAN y Copec mantienen el saldo de hoy; Gastos y Mesadas borran solo lo suyo', () => {
+  const hoy = '2026-11-30';
+  let cs = cuentas();
+  cs = F.aplicar('cuentas.json', cs, { id: 'k1', tipo: 'ajustesCuenta', cuenta: 'fan', valores: { saldo_inicial: { monto: 300000, fecha: '2026-10-15T09:00' }, terminacion: '1234' } });
+  cs = F.aplicar('cuentas.json', cs, { id: 'k2', tipo: 'ajustesCuenta', cuenta: 'copec', valores: { saldo_inicial: { monto: 40000, fecha: '2026-11-20T00:00' } } });
+  const mv = (id, cuenta, fecha, tipo, monto, extra) => Object.assign({ id, origen: 'manual', cuenta, fecha, hora: '12:00', comercio: id, monto, tipo }, extra || {});
+  const movs = [
+    mv('fan-sep', 'fan', '2026-09-30', 'compra', 1000),                              // antes del saldo: no cuenta
+    mv('fan-oct', 'fan', '2026-10-20', 'compra', 10000), mv('fan-dep', 'fan', '2026-11-03', 'deposito', 50000),
+    mv('fan-otra', 'fan', '2026-11-04', 'compra', 7000, { terminacion: '9999' }),     // otra cuenta: no cuenta, pero es de FAN
+    mv('fan-nov10', 'fan', '2026-11-10', 'giro', 20000), mv('fan-nov11', 'fan', '2026-11-11', 'compra', 3000),
+    mv('copec-nov', 'copec', '2026-11-18', 'compra', 2000), mv('copec-nov25', 'copec', '2026-11-25', 'compra', 1500),
+    mv('ingreso', 'flujo', '2026-11-01', 'ingreso', 900000), mv('gasto', 'flujo', '2026-11-02', 'gasto', 4000),
+    mv('usd', 'flujo', '2026-11-05', 'gasto', 60000, { tarjeta: 'master' }), mv('tef|P1', 'flujo', '2026-11-06', 'transferencia', 25000),
+    mv('tef|P2', 'flujo', '2026-11-20', 'transferencia', 15000),
+    mv('master-pago', 'master', '2026-11-07', 'pago', 100000), mv('lider', 'liderbci', '2026-11-08', 'compra', 9000),
+  ];
+  const antes = F.estadoCuentas(cs, movs, hoy);
+  assert.equal(antes.fan.saldo, 300000 - 10000 + 50000 - 20000 - 3000);
+  assert.equal(F.maxBorrarHasta('fan', hoy), '2026-11-29');
+  assert.equal(F.maxBorrarHasta('gastos', hoy), hoy);
+  // FAN hasta el 10 nov: todos los de FAN de ese día y de antes, también los de otra terminación y los anteriores al saldo
+  const p = F.planBorrarHasta(cs, movs, null, 'fan', '2026-11-10', hoy);
+  assert.equal(p.corte, '2026-11-11');
+  assert.deepEqual(p.ids, { 'movimientos/2026-09.json': ['fan-sep'], 'movimientos/2026-10.json': ['fan-oct'], 'movimientos/2026-11.json': ['fan-dep', 'fan-otra', 'fan-nov10'] });
+  assert.deepEqual([p.n, p.salidas, p.entradas, p.primera, p.ultima], [5, 38000, 50000, '2026-09-30', '2026-11-10']);
+  assert.deepEqual(p.saldo, { monto: 300000 - 10000 + 50000 - 20000, fecha: '2026-11-11T00:00' });
+  assert.deepEqual(p.previo, { monto: 300000, fecha: '2026-10-15T09:00' });
+  // Aplicar: el saldo de hoy es el mismo y el resto de las cuentas no cambia
+  const a = { 'cuentas.json': F.aplicar('cuentas.json', cs, { id: 'b1', tipo: 'borrarMeses', saldos: { fan: p.saldo }, previos: { fan: p.previo }, facturaciones: [], fecha: hoy }) };
+  movs.forEach((m) => { const k = F.archivoMes(F.mesDe(m)); (a[k] = a[k] || []).push(m); });
+  Object.keys(p.ids).forEach((k) => { a[k] = F.aplicar(k, a[k], { tipo: 'borrarMovimientos', ids: p.ids[k] }); });
+  const quedan = movsDe(a), despues = F.estadoCuentas(a['cuentas.json'], quedan, hoy);
+  assert.equal(despues.fan.saldo, antes.fan.saldo);
+  assert.deepEqual(quedan.filter((m) => m.cuenta === 'fan').map((m) => m.id), ['fan-nov11']);
+  assert.equal(despues.copec.saldo, antes.copec.saldo);
+  assert.equal(F.planBorrarHasta(a['cuentas.json'], quedan, null, 'fan', '2026-11-10', hoy).n, 0);
+  // Copec hasta el 19 nov: su saldo es del 20 nov, así que el borrado no lo cambia; hoy y mañana no se pueden elegir
+  const c = F.planBorrarHasta(cs, movs, null, 'copec', '2026-11-19', hoy);
+  assert.deepEqual([c.n, c.saldo, Object.keys(c.ids)], [1, null, ['movimientos/2026-11.json']]);
+  assert.equal(F.planBorrarHasta(cs, movs, null, 'copec', hoy, hoy).n, 0);
+  // Gastos hasta el 10 nov: gasto anotado, pago en dólares y transferencia; el ingreso, Master y LiderBCI se quedan
+  const g = F.planBorrarHasta(cs, movs, null, 'gastos', '2026-11-10', hoy);
+  assert.deepEqual(g.ids, { 'movimientos/2026-11.json': ['gasto', 'usd', 'tef|P1'] });
+  assert.deepEqual([g.n, g.salidas, g.partes], [3, 89000, { otros: 1, tarjetas: 1, transferencias: 1 }]);
+  assert.equal(F.planBorrarHasta(cs, movs, null, 'gastos', hoy, hoy).n, 4);
+  // Mesadas hasta el 10 nov: los aportes de esos días; la transferencia de la que vino uno queda como «no es mesada»
+  let md = { personas: ['Piti', 'Emi'], aportes: [
+    { id: 'a1', hija: 'Emi', monto: 3500, asunto: 'Almuerzo', fecha: '2026-11-02', registrado: 1 },
+    { id: 'a-tef|P1', hija: 'Piti', monto: 25000, asunto: 'Mes', fecha: '2026-11-06', registrado: 2, origen: 'transferencia', mov: 'tef|P1', destinatario: 'Ana' },
+    { id: 'a-tef|P2', hija: 'Piti', monto: 15000, asunto: 'Mes', fecha: '2026-11-20', registrado: 3, origen: 'transferencia', mov: 'tef|P2', destinatario: 'Ana' },
+  ], destinatarios: { ANA: { nombre: 'Ana', hija: 'Piti' } } };
+  const m = F.planBorrarHasta(cs, movs, md, 'mesadas', '2026-11-10', hoy);
+  assert.deepEqual([m.aportes, m.noMesada, m.n, m.salidas, m.partes], [['a1', 'a-tef|P1'], ['tef|P1'], 2, 28500, { Emi: 1, Piti: 1 }]);
+  md = F.aplicar('mesadas.json', md, { id: 'b2', tipo: 'borrarAportes', ids: m.aportes, noMesada: m.noMesada });
+  assert.deepEqual(md.aportes.map((x) => x.id), ['a-tef|P2']);
+  assert.deepEqual(md.no_mesada, ['tef|P1']);
+  assert.equal(F.mesadasPendientes(md, movs).length, 0);                    // la transferencia no vuelve a anotarse
+  assert.equal(F.estadoMesadas(md, hoy).por.Piti.total, 15000);
+  // Fechas no válidas o fuera de las opciones: no se borra nada
+  assert.equal(F.planBorrarHasta(cs, movs, md, 'liderbci', '2026-11-10', hoy).n, 0);
+  assert.equal(F.planBorrarHasta(cs, movs, md, 'gastos', '2026-11-31', hoy).n, 0);
+});

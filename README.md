@@ -7,17 +7,20 @@ Mis créditos.
 ## Pestañas
 
 - **Resumen**: arriba, ingresos, gastos y disponible del mes, con el botón «Nuevo registro» para anotar un ingreso o
-  un gasto (el tipo se elige al anotarlo; al tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores); después, las cuatro cuentas con su
+  un gasto (el tipo se elige al anotarlo; al tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores,
+  y al final del detalle **Borrar gastos hasta una fecha**); después, las cuatro cuentas con su
   total, avisos, mesadas y créditos, y los últimos movimientos. Desde ahí se abren Mesadas y Mis créditos.
 - **Cuentas**: FAN, Master, LiderBCI y Copec con su saldo, utilizado o total del periodo y movimientos. Master se lleva
   como el estado de cuenta del banco (ver «Master» más abajo): después del cuadro principal van «Por pagar», el resumen
   de la facturación en curso y los movimientos de cada facturación, los estados de cuenta cerrados y, al final, las
   compras en cuotas. LiderBCI: al tocar «Puntos» en el recuadro se abre su
-  detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida.
+  detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida. En FAN y Copec, al final
+  de sus movimientos, **Borrar hasta una fecha** (ver «Reglas»).
 - **Pagos**: pagos del mes en dos secciones, mes nuevo e historial.
 - **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial. Las transferencias a ellas se
   anotan solas como mesada: la primera transferencia a cada persona aparece en «Transferencias por asignar» (y en «Por
-  completar» del Resumen) para decir si es de Piti, de Emi o de nadie, y se recuerda.
+  completar» del Resumen) para decir si es de Piti, de Emi o de nadie, y se recuerda. Al final del historial, **Borrar
+  aportes hasta una fecha**.
 - **Mis créditos**: consumo, hipotecario (UF) y deudas con abonos; pagos de cuota, abonos, saldo y término estimado.
   Al tocar un crédito se abre su página a pantalla completa (sin la barra de pestañas): saldo, anillo con las cuotas
   pagadas (o la parte abonada), barra de la deuda pagada, detalle, pagos o abonos registrados y sus botones. «‹ Mis
@@ -82,6 +85,14 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
   que no han cerrado y las compras en cuotas con cuotas en una facturación posterior. La app lee la lista de meses de
   GitHub (`GET /api/datos?carpeta=movimientos`), así también se borran meses que el iPhone no tenía cargados. Pagos del
   mes, Mesadas (también los aportes que vinieron de transferencias) y Mis créditos no se tocan.
+- Borrar hasta una fecha (`planBorrarHasta`): en FAN, Copec, Mesadas y Gastos se elige un día y se borran, por id, los
+  registros de ese día y de los anteriores. FAN y Copec: todos sus movimientos (en FAN, también los de otra
+  terminación); si el saldo de partida era anterior, pasa al día siguiente (00:00) con el saldo que tenía la cuenta, así
+  el saldo de hoy no cambia, y por eso se puede elegir hasta ayer. Gastos: los de la cuenta «flujo» que son gasto
+  (anotados a mano y pagos de tarjeta que llegan como gasto) y las transferencias; los ingresos se quedan, y también
+  los aportes de Mesadas que vinieron de esas transferencias. Mesadas: los aportes (`borrarAportes`); si un aporte vino
+  de una transferencia, la transferencia pasa a `no_mesada` para que no se vuelva a anotar. Como «Borrar meses
+  anteriores», revisa los meses guardados en GitHub, también los que el iPhone no tenía cargados.
 
 ## Master
 

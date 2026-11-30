@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -454,6 +454,63 @@ export function planBorrarMeses(cs, movs, desde, hoy) {
   return { desde, corte, ids, n, porCuenta, quedan, saldos, previos, facturaciones };
 }
 
+/* ---------- Borrar hasta una fecha ---------- */
+// En FAN, Copec, Mesadas y los gastos de «Ingresos y gastos» se eligen un día («hasta», AAAA-MM-DD) y se borran los
+// registros de ese día y de los anteriores:
+// - FAN y Copec: todos sus movimientos (en FAN, también los de otra terminación). Si su saldo se ajustó antes, el punto
+//   de partida pasa al día siguiente («corte», 00:00) con el saldo que tenía la cuenta en ese momento: el saldo de hoy
+//   no cambia. Por eso se puede borrar hasta ayer, no hasta hoy.
+// - Gastos: los de la cuenta «flujo» que suman a los gastos: anotados a mano, pagos de tarjeta que llegan como gasto
+//   (el de Master en dólares) y transferencias. Los ingresos se quedan, y también los aportes de Mesadas que vinieron
+//   de esas transferencias. No se tocan los pagos de Master (son de Master) ni los de Mis créditos.
+// - Mesadas: los aportes a Piti y Emi. Si un aporte vino de una transferencia, la transferencia queda como «no es
+//   mesada», para que no se vuelva a anotar.
+// Devuelve { que, hasta, corte, n, salidas, entradas, primera, ultima, partes (cuántos de cada clase), ids: { archivo:
+// [id] }, aportes: [id], noMesada: [id del movimiento], saldo (nuevo saldo de partida o null), previo }.
+export const BORRAR_HASTA = ['fan', 'copec', 'mesadas', 'gastos'];
+export const esGastoFlujo = (m) => !!m && m.cuenta === 'flujo' && (m.tipo === 'gasto' || m.tipo === 'transferencia');
+// El último día que se puede elegir: ayer en FAN y Copec (su saldo de partida pasa al día siguiente), hoy en el resto
+export const maxBorrarHasta = (que, hoy) => (que === 'fan' || que === 'copec' ? sumarDias(hoy, -1) : hoy);
+export function planBorrarHasta(cs, movs, md, que, hasta, hoy) {
+  const out = { que, hasta, corte: esFecha(hasta) ? sumarDias(hasta, 1) : null, n: 0, salidas: 0, entradas: 0, primera: null, ultima: null, partes: {},
+    ids: {}, aportes: [], noMesada: [], saldo: null, previo: null };
+  if (!BORRAR_HASTA.includes(que) || !esFecha(hasta) || hasta > maxBorrarHasta(que, hoy)) return out;
+  const contar = (fecha, monto, sale, parte) => {
+    out.n++;
+    if (sale) out.salidas += monto; else out.entradas += monto;
+    out.partes[parte] = (out.partes[parte] || 0) + 1;
+    if (!out.primera || fecha < out.primera) out.primera = fecha;
+    if (!out.ultima || fecha > out.ultima) out.ultima = fecha;
+  };
+  if (que === 'mesadas') {
+    ((md && md.aportes) || []).forEach((a) => {
+      if (!a || !esFecha(a.fecha) || a.fecha > hasta) return;
+      out.aportes.push(a.id);
+      if (a.mov) out.noMesada.push(a.mov);
+      contar(a.fecha, +a.monto || 0, true, a.hija || 'otro');
+    });
+    return out;
+  }
+  const antes = movs.filter((m) => m && esFecha(m.fecha) && m.fecha <= hasta);
+  const es = que === 'gastos' ? esGastoFlujo : (m) => m.cuenta === que;
+  const parte = (m) => (que !== 'gastos' ? m.tipo : m.tipo === 'transferencia' ? 'transferencias' : m.tarjeta ? 'tarjetas' : 'otros');
+  antes.filter(es).forEach((m) => {
+    const a = archivoMes(mesDe(m));
+    (out.ids[a] = out.ids[a] || []).push(m.id);
+    contar(m.fecha, +m.monto || 0, signo(m) < 0, parte(m));
+  });
+  // FAN y Copec: el saldo de partida pasa al día siguiente a «hasta» si era anterior (con el saldo de ese momento)
+  const x = que === 'fan' || que === 'copec' ? cuenta(cs, que) : null;
+  if (x && x.saldo_inicial && out.n) {
+    const v = cuentaVista(x, antes, hoy);
+    if (v.desde && v.desde < out.corte + 'T00:00') {
+      out.previo = x.saldo_inicial;
+      out.saldo = Object.assign({}, x.saldo_inicial, { monto: v.saldo, fecha: out.corte + 'T00:00' });
+    }
+  }
+  return out;
+}
+
 /* ---------- Pagos del mes ---------- */
 export function estadoPagos(p) {
   const todos = (p.secciones || []).flatMap((s) => (s.pagos || []).map((x) => Object.assign({ seccion: s.nombre }, x)));
@@ -679,6 +736,12 @@ const CAMBIOS = {
     const x = (d.aportes || []).find((a) => a.id === idAporte);
     d.aportes = (d.aportes || []).filter((a) => a.id !== idAporte);
     if (x && x.mov) d.no_mesada = (d.no_mesada || []).filter((id) => id !== x.mov).concat(x.mov).slice(-300);
+  },
+  // Borrar hasta una fecha: los aportes del plan, por id; sus transferencias quedan como «no es mesada»
+  borrarAportes(d, { ids, noMesada }) {
+    const q = new Set(ids || []), no = (noMesada || []).filter(Boolean);
+    d.aportes = (d.aportes || []).filter((a) => !q.has(a.id));
+    if (no.length) d.no_mesada = (d.no_mesada || []).filter((id) => !no.includes(id)).concat(no).slice(-300);
   },
   // Una transferencia como mesada de una hija, o de ninguna (hija ''). Si ya tenía su aporte, conserva el asunto.
   // «recordar»: el destinatario queda como de esa hija (o como «no es mesada») para las próximas transferencias.
