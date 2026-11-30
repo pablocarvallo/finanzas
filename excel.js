@@ -176,12 +176,14 @@ export function extractoXlsx(ex, info = {}, ahora = new Date()) {
   const iAnterior = filas.push(['Saldo anterior (facturado en ' + mesAno(ex.mesAnterior) + ')', '', '', { v: ex.anterior, s: 'monto' }]) - 1;
   const resumen = {};
   const cuantos = (k, uno, varios) => { const n = ex[k].filas.length; return n ? n + ' ' + (n === 1 ? uno : varios) : ''; };
-  [['pagos', 'Pagos', 'pago', 'pagos'], ['titular', 'Compras Titular' + tT, 'compra', 'compras'], ['adicional', 'Compras Adicional' + tA, 'compra', 'compras'],
+  // Una facturación cuyos movimientos se borraron («Borrar meses anteriores») queda con una sola fila: lo que sumaron
+  if (!ex.borrado) [['pagos', 'Pagos', 'pago', 'pagos'], ['titular', 'Compras Titular' + tT, 'compra', 'compras'], ['adicional', 'Compras Adicional' + tA, 'compra', 'compras'],
     ['cuotas', 'Cuotas', 'cuota', 'cuotas'], ['cargos', 'Cargos y abonos', 'movimiento', 'movimientos']]
     .forEach(([k, t, uno, varios]) => { resumen[k] = filas.push([t, '', cuantos(k, uno, varios), null]) - 1; });
+  const iBorrado = ex.borrado ? filas.push(['Movimientos del periodo (el detalle se borró)', '', '', { v: ex.total - ex.anterior, s: 'monto' }]) - 1 : -1;
   const iDif = ex.diferencia ? filas.push(['Diferencia con el banco', '', '', { v: ex.diferencia, s: 'monto' }]) - 1 : -1;
   filas.push([]);
-  const sinDetalle = ex.inicial && !ex.conDetalle;
+  const sinDetalle = !ex.conDetalle;
   const bloque = (k, titulo, cols, celdas) => {
     const cab = filas.length + 1;
     filas.push([{ v: titulo, s: 'enc' }, { v: '', s: 'enc' }, { v: '', s: 'enc' }, null]);
@@ -201,7 +203,7 @@ export function extractoXlsx(ex, info = {}, ahora = new Date()) {
     bloque('cargos', 'Cargos y abonos', 'Tipo', (f) => (f.monto < 0 ? 'Abono' : 'Cargo'));
     bloque('pagos', 'Pagos', '', () => '');
   } else Object.keys(resumen).forEach((k) => { filas[resumen[k]][3] = { v: 0, s: 'monto' }; });
-  const sumados = ['D' + (iAnterior + 1)].concat(Object.keys(resumen).map((k) => 'D' + (resumen[k] + 1))).concat(iDif >= 0 ? ['D' + (iDif + 1)] : []);
+  const sumados = ['D' + (iAnterior + 1)].concat(Object.keys(resumen).map((k) => 'D' + (resumen[k] + 1))).concat([iBorrado, iDif].filter((i) => i >= 0).map((i) => 'D' + (i + 1)));
   filas[iTotal][3] = { v: ex.total, s: 'montoG', f: sumados.join('+') };
   if (ex.nuevas.filas.length) {
     filas.push([{ v: 'Compras en cuotas de esta facturación (no se suman: se cobran por cuotas)', s: 'enc' }, { v: '', s: 'enc' }, { v: '', s: 'enc' }, { v: '', s: 'enc' }]);

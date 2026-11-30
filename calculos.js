@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.8.1';
+export const VERSION = '1.9.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -204,7 +204,7 @@ function armarExtracto(c, movs, lista, i) {
   const p = lista[i];
   const ex = { desde: p.desde, hasta: p.hasta, mes: p.mes, cerrada: !!p.cerrada, estimado: !!p.estimado, inicial: !!p.inicial, pagar_hasta: p.pagar_hasta,
     minimo: p.minimo || null, anterior: 0, mesAnterior: i > 0 ? lista[i - 1].mes : (p.detalle && p.detalle.mes_anterior) || sumarMesesYM(p.mes, -1),
-    pagos: sec(), titular: sec(), adicional: sec(), cuotas: sec(), cargos: sec(), nuevas: sec(), facturado: null, diferencia: 0, conDetalle: true };
+    pagos: sec(), titular: sec(), adicional: sec(), cuotas: sec(), cargos: sec(), nuevas: sec(), facturado: null, diferencia: 0, conDetalle: true, borrado: false };
   const poner = (s, f) => { s.filas.push(f); s.total += f.monto; };
   const orden = (a, b) => (a.fecha + (a.hora || '') < b.fecha + (b.hora || '') ? -1 : a.fecha + (a.hora || '') > b.fecha + (b.hora || '') ? 1 : String(a.id) < String(b.id) ? -1 : 1);
   if (p.detalle) {
@@ -216,6 +216,10 @@ function armarExtracto(c, movs, lista, i) {
     filas(d.cuotas).forEach((f, j) => poner(ex.cuotas, Object.assign({ id: 'c' + j }, f)));
     filas(d.cargos).forEach((f, j) => poner(ex.cargos, Object.assign({ id: 'g' + j, tipo: f.monto < 0 ? 'abono' : 'cargo' }, f)));
     filas(d.nuevas).forEach((f, j) => poner(ex.nuevas, Object.assign({ id: 'n' + j, cuota: 0 }, f)));
+  } else if (p.cerrada && p.movimientos_borrados) {
+    // Sus movimientos se borraron («Borrar meses anteriores»): queda el monto facturado que informó el banco
+    ex.conDetalle = false; ex.borrado = true;
+    ex.anterior = i > 0 && lista[i - 1].cerrada ? lista[i - 1].facturado : 0;
   } else {
     ex.conDetalle = !p.inicial;
     ex.anterior = i > 0 ? (lista[i - 1].cerrada ? lista[i - 1].facturado : armarExtracto(c, movs, lista, i - 1).total) : 0;
@@ -236,7 +240,7 @@ function armarExtracto(c, movs, lista, i) {
     ex.cuotas.filas.sort(orden);
   }
   ex.calculado = ex.anterior + ex.pagos.total + ex.titular.total + ex.adicional.total + ex.cuotas.total + ex.cargos.total;
-  if (p.cerrada) { ex.facturado = p.facturado; ex.diferencia = p.facturado - ex.calculado; ex.total = p.facturado; } else ex.total = ex.calculado;
+  if (p.cerrada) { ex.facturado = p.facturado; ex.diferencia = ex.borrado ? 0 : p.facturado - ex.calculado; ex.total = p.facturado; } else ex.total = ex.calculado;
   ex.n = ex.pagos.filas.length + ex.titular.filas.length + ex.adicional.filas.length + ex.cuotas.filas.length + ex.cargos.filas.length + ex.nuevas.filas.length;
   return ex;
 }
@@ -387,6 +391,69 @@ export function mesInicial(cs, hoy) {
   return fechas.sort()[0].slice(0, 7);
 }
 
+/* ---------- Borrar meses anteriores ---------- */
+// Borra los movimientos de los meses anteriores a «desde» (AAAA-MM, el primer mes que se queda) sin cambiar lo que se
+// ve hoy en las cuentas:
+// - FAN y Copec: todos. Si su saldo se ajustó antes, el punto de partida pasa al día 1 de «desde», con el saldo que
+//   tenía la cuenta en ese momento: el saldo de hoy es el mismo.
+// - Ingresos, gastos y transferencias (cuenta «flujo»): todos. Los aportes de Mesadas que vinieron de una
+//   transferencia se quedan en Mesadas.
+// - LiderBCI: los anteriores al periodo abierto (el total por pagar y los puntos del periodo no cambian).
+// - Master: los anteriores a su inicio y los de las facturaciones cerradas que terminaron antes de «desde», que quedan
+//   con el monto facturado que informó el banco, sin detalle. Se quedan los que cuentan en el cupo utilizado, los de
+//   la facturación en curso y las compras en cuotas que tienen cuotas en una facturación posterior.
+// Pagos del mes, Mesadas y Mis créditos no se tocan.
+// Devuelve { desde, corte, ids: { archivo: [id] }, n, porCuenta: { cuenta: n }, quedan: { motivo: n }, saldos, previos,
+// facturaciones (las «hasta» de las cerradas que quedan sin detalle) }. Motivos: liderbci-periodo, master-utilizado,
+// master-facturacion (su facturación no ha cerrado o cierra el día 1 de «desde» o después) y master-cuotas.
+export function planBorrarMeses(cs, movs, desde, hoy) {
+  const corte = desde + '-01';
+  const antes = movs.filter((m) => m && esFecha(m.fecha) && m.fecha < corte);
+  // Master
+  const c = cuenta(cs, 'master') || {};
+  const dI = c.deuda_inicial && c.deuda_inicial.fecha ? String(c.deuda_inicial.fecha).slice(0, 10) : null;
+  const empezo = esFecha(c.inicio) && cerradas(c).length > 0;
+  const terminadas = empezo ? cerradas(c).filter((f) => f.hasta < corte) : [];
+  const limite = terminadas.length ? terminadas[terminadas.length - 1] : null;
+  const ultimaCuota = {};
+  if (empezo) comprasEnCuotas(c, movs).forEach((q) => { if (q.origen === 'movimiento') ultimaCuota[q.id] = sumarMesesYM(q.primera, q.n - 1); });
+  const lider = cuenta(cs, 'liderbci') || {};
+  // Por qué se queda un movimiento anterior a «desde» ('' si se borra)
+  const motivo = (m) => {
+    if (m.cuenta === 'master') {
+      if (dI && m.fecha >= dI) return 'master-utilizado';
+      if (!empezo || m.fecha < c.inicio) return '';
+      if (!limite || m.fecha > limite.hasta) return 'master-facturacion';
+      if (ultimaCuota[m.id] && ultimaCuota[m.id] > limite.hasta.slice(0, 7)) return 'master-cuotas';
+      return '';
+    }
+    if (m.cuenta === 'liderbci') return esFecha(lider.periodo_desde) && m.fecha < lider.periodo_desde ? '' : 'liderbci-periodo';
+    return '';
+  };
+  const ids = {}, porCuenta = {}, quedan = {};
+  let n = 0;
+  antes.forEach((m) => {
+    const k = motivo(m);
+    if (k) { quedan[k] = (quedan[k] || 0) + 1; return; }
+    const a = archivoMes(mesDe(m));
+    (ids[a] = ids[a] || []).push(m.id);
+    porCuenta[m.cuenta] = (porCuenta[m.cuenta] || 0) + 1;
+    n++;
+  });
+  // FAN y Copec: el saldo de partida pasa al día 1 de «desde» si se borran movimientos que contaban en el saldo
+  const saldos = {}, previos = {};
+  ['fan', 'copec'].forEach((id) => {
+    const x = cuenta(cs, id);
+    if (!x || !x.saldo_inicial || !porCuenta[id]) return;
+    const v = cuentaVista(x, antes, hoy);
+    if (!v.desde || v.desde >= corte + 'T00:00') return;
+    previos[id] = x.saldo_inicial;
+    saldos[id] = Object.assign({}, x.saldo_inicial, { monto: v.saldo, fecha: corte + 'T00:00' });
+  });
+  const facturaciones = porCuenta.master ? terminadas.filter((f) => !f.inicial && !f.movimientos_borrados).map((f) => f.hasta) : [];
+  return { desde, corte, ids, n, porCuenta, quedan, saldos, previos, facturaciones };
+}
+
 /* ---------- Pagos del mes ---------- */
 export function estadoPagos(p) {
   const todos = (p.secciones || []).flatMap((s) => (s.pagos || []).map((x) => Object.assign({ seccion: s.nombre }, x)));
@@ -528,6 +595,8 @@ const CAMBIOS = {
   // movimientos/AAAA-MM.json
   movimiento(lista, { mov }) { const i = lista.findIndex((x) => x.id === mov.id); if (i >= 0) lista[i] = mov; else lista.push(mov); },
   borrarMovimiento(lista, { idMov }) { const i = lista.findIndex((x) => x.id === idMov); if (i >= 0) lista.splice(i, 1); },
+  // Borrar meses anteriores: los movimientos del plan, por id (los que lleguen después se quedan)
+  borrarMovimientos(lista, { ids }) { const q = new Set(ids || []); for (let i = lista.length - 1; i >= 0; i--) if (q.has(lista[i].id)) lista.splice(i, 1); },
   // Trae movimientos de un respaldo: agrega los que faltan; los que ya llegaron por aviso se quedan como están
   importarMovimientos(lista, { movs }) { movs.forEach((m) => { if (!lista.some((x) => x.id === m.id)) lista.push(m); }); },
   // cuentas.json
@@ -550,11 +619,21 @@ const CAMBIOS = {
   },
   reabrirFacturacion(d, { hasta }) {
     const c = cuentaDe(d, 'master'), l = (c.facturaciones || []).slice().sort((a, b) => (a.hasta < b.hasta ? -1 : 1)), f = l[l.length - 1];
-    if (!f || f.hasta !== hasta || f.inicial) return;
+    if (!f || f.hasta !== hasta || f.inicial || f.movimientos_borrados) return;   // sin sus movimientos no se puede reabrir
     c.facturaciones = l.slice(0, -1);
     const puesta = typeof f.utilizado === 'number' ? { monto: f.utilizado, fecha: sumarDias(f.hasta, 1) } : null;
     if (f.partida_previa !== undefined && (!puesta || JSON.stringify(c.deuda_inicial) === JSON.stringify(puesta))) c.deuda_inicial = f.partida_previa;
     c.proximo_cierre = f.hasta;
+  },
+  // Borrar meses anteriores: el saldo de partida de FAN y Copec pasa al día 1 del primer mes que se queda (solo si
+  // nadie lo cambió entretanto) y las facturaciones cerradas de Master quedan sin detalle
+  borrarMeses(d, { saldos, previos, facturaciones, fecha }) {
+    Object.keys(saldos || {}).forEach((id) => {
+      const c = cuentaDe(d, id);
+      if (JSON.stringify(c.saldo_inicial || null) === JSON.stringify((previos || {})[id] || null)) c.saldo_inicial = saldos[id];
+    });
+    if (!(facturaciones || []).length) return;
+    (cuentaDe(d, 'master').facturaciones || []).forEach((f) => { if (facturaciones.includes(f.hasta) && !f.inicial) f.movimientos_borrados = fecha; });
   },
   cuotaInicial(d, { cuota }) { const c = cuentaDe(d, 'master'); c.cuotas = (c.cuotas || []).filter((x) => x.id !== cuota.id).concat(cuota); },
   borrarCuotaInicial(d, { idCuota }) { const c = cuentaDe(d, 'master'); c.cuotas = (c.cuotas || []).filter((x) => x.id !== idCuota); },

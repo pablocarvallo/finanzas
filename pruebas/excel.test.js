@@ -102,3 +102,14 @@ test('Excel: columnas, nombres de hoja, autofiltro y hoja apaisada', () => {
   assert.match(z['xl/worksheets/sheet2.xml'], /orientation="landscape"/);
   assert.match(z['xl/worksheets/sheet2.xml'], /state="frozen"/);
 });
+
+test('Excel: estado de cuenta cerrado cuyos movimientos se borraron', () => {
+  const ex = { desde: '2026-11-21', hasta: '2026-12-18', mes: '2026-12', cerrada: true, estimado: false, inicial: false, borrado: true, conDetalle: false, pagar_hasta: '2027-01-05',
+    anterior: 51166, mesAnterior: '2026-11', total: 120000, diferencia: 0, pagos: { total: 0, filas: [] }, titular: { total: 0, filas: [] }, adicional: { total: 0, filas: [] },
+    cuotas: { total: 0, filas: [] }, cargos: { total: 0, filas: [] }, nuevas: { total: 0, filas: [] } };
+  const z = leerZip(X.extractoXlsx(ex));
+  assert.ok(textos(z['xl/sharedStrings.xml']).includes('Movimientos del periodo (el detalle se borró)'));
+  assert.doesNotMatch(z['xl/sharedStrings.xml'], /Compras Titular/);
+  assert.match(z['xl/worksheets/sheet1.xml'], /<f>D7\+D8<\/f><v>120000<\/v>/);
+  assert.match(z['xl/worksheets/sheet1.xml'], /<c r="D8" s="\d+"><v>68834<\/v>/);
+});

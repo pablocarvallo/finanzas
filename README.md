@@ -10,7 +10,9 @@ Mis créditos.
   un gasto (el tipo se elige al anotarlo; al tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores); después, las cuatro cuentas con su
   total, avisos, mesadas y créditos, y los últimos movimientos. Desde ahí se abren Mesadas y Mis créditos.
 - **Cuentas**: FAN, Master, LiderBCI y Copec con su saldo, utilizado o total del periodo y movimientos. Master se lleva
-  como el estado de cuenta del banco (ver «Master» más abajo). LiderBCI: al tocar «Puntos» en el recuadro se abre su
+  como el estado de cuenta del banco (ver «Master» más abajo): después del cuadro principal van «Por pagar», el resumen
+  de la facturación en curso y los movimientos de cada facturación, los estados de cuenta cerrados y, al final, las
+  compras en cuotas. LiderBCI: al tocar «Puntos» en el recuadro se abre su
   detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida.
 - **Pagos**: pagos del mes en dos secciones, mes nuevo e historial.
 - **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial. Las transferencias a ellas se
@@ -21,7 +23,7 @@ Mis créditos.
   pagadas (o la parte abonada), barra de la deuda pagada, detalle, pagos o abonos registrados y sus botones. «‹ Mis
   créditos» o deslizar desde el borde izquierdo vuelve a la lista.
 - **Ajustes**: conexión, traer datos de las apps antiguas, apariencia (skin Vidrio o Tinta electrónica, tema y vidrio) y
-  respaldo.
+  datos: copiar respaldo y **borrar meses anteriores** (ver «Reglas»).
 
 Gastos médicos queda fuera de Finanzas: es una app independiente (pablocarvallo/cigna), por decisión del 24 nov 2026.
 
@@ -71,6 +73,15 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
   avisos» anota sola la mesada de cada transferencia nueva a un destinatario asignado.
 - Mis créditos: saldo = valor presente de las cuotas que faltan + ajuste, redondeado a $10.000 (total de consumo a
   $100.000); hipotecario en UF, fuera del total; deudas con abonos = pendiente − abonos.
+- Borrar meses anteriores (`planBorrarMeses`, Ajustes → Datos): se elige hasta qué mes borrar y se eliminan, por id, los
+  movimientos anteriores al día 1 del mes siguiente que ya no cambian lo que se ve hoy. FAN, Copec y la cuenta «flujo»:
+  todos; si el saldo de partida de FAN o Copec era anterior, pasa a ese día 1 con el saldo que tenía la cuenta (el saldo
+  de hoy no cambia). LiderBCI: los anteriores al periodo abierto. Master: los anteriores a su inicio y los de las
+  facturaciones cerradas que terminaron antes de ese día, que quedan con `movimientos_borrados` (solo el monto facturado,
+  sin detalle ni diferencia, y no se pueden reabrir); se quedan los que cuentan en el cupo utilizado, los de facturaciones
+  que no han cerrado y las compras en cuotas con cuotas en una facturación posterior. La app lee la lista de meses de
+  GitHub (`GET /api/datos?carpeta=movimientos`), así también se borran meses que el iPhone no tenía cargados. Pagos del
+  mes, Mesadas (también los aportes que vinieron de transferencias) y Mis créditos no se tocan.
 
 ## Master
 

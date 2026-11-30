@@ -423,3 +423,63 @@ test('Pagos de créditos en los gastos del mes: solo los que suman a gasto, en p
   // Sin créditos, flujoMes funciona igual
   assert.equal(F.flujoMes(cuentas(), [], '2026-11').partes.creditos, 0);
 });
+
+test('Borrar meses anteriores: se borran los movimientos que ya no cambian nada y los saldos de hoy siguen iguales', () => {
+  // Master empezó con el estado de cuenta de noviembre y cerró diciembre el 18 dic; hoy es 10 ene 2027
+  let { cs } = empezar();
+  const hoy = '2027-01-10', c0 = F.cuenta(cs, 'master');
+  const ex0 = F.extractoMaster(Object.assign({}, c0, { proximo_cierre: '2026-12-18' }), movsDic, '2026-12-18', hoy);
+  cs = F.aplicar('cuentas.json', cs, { id: 'k1', tipo: 'cerrarFacturacion', fact: { mes: '2026-12', desde: '2026-11-21', hasta: '2026-12-18', pagar_hasta: '2027-01-05',
+    facturado: ex0.calculado, utilizado: F.utilizadoAl(c0, movsDic, '2026-12-18'), calculado: ex0.calculado } });
+  cs = F.aplicar('cuentas.json', cs, { id: 'k2', tipo: 'ajustesCuenta', cuenta: 'fan', valores: { saldo_inicial: { monto: 500000, fecha: '2026-11-01T10:00' } } });
+  cs = F.aplicar('cuentas.json', cs, { id: 'k3', tipo: 'ajustesCuenta', cuenta: 'liderbci', valores: { periodo_desde: '2026-12-15' } });
+  const mv = (id, cuenta, fecha, tipo, monto, extra) => Object.assign({ id, origen: 'manual', cuenta, fecha, hora: '', comercio: id, monto, tipo }, extra || {});
+  const movs = movsDic.filter((m) => m.cuenta === 'master').concat([
+    mv('master|dic20', 'master', '2026-12-20', 'compra', 4000, { terminacion: '9908' }),      // después del cierre: cuenta en el utilizado
+    mv('fan-oct', 'fan', '2026-10-30', 'compra', 5000), mv('fan-nov', 'fan', '2026-11-15', 'compra', 10000),
+    mv('fan-dic', 'fan', '2026-12-03', 'deposito', 50000), mv('fan-ene', 'fan', '2027-01-05', 'compra', 2000),
+    mv('copec-dic', 'copec', '2026-12-10', 'compra', 3000),
+    mv('lider-dic1', 'liderbci', '2026-12-01', 'compra', 7000), mv('lider-dic20', 'liderbci', '2026-12-20', 'compra', 8000),
+    mv('ingreso-dic', 'flujo', '2026-12-01', 'ingreso', 900000), mv('tef|dic', 'flujo', '2026-12-02', 'transferencia', 20000), mv('gasto-ene', 'flujo', '2027-01-03', 'gasto', 1500),
+  ]);
+  const antes = F.estadoCuentas(cs, movs, hoy);
+  const p = F.planBorrarMeses(cs, movs, '2027-01', hoy);
+  assert.equal(p.corte, '2027-01-01');
+  assert.deepEqual(p.porCuenta, { master: 6, fan: 3, copec: 1, liderbci: 1, flujo: 2 });
+  assert.equal(p.n, 13);
+  // Se quedan: la compra en cuotas que se sigue cobrando, la que cuenta en el utilizado y la del periodo de LiderBCI
+  assert.deepEqual(p.quedan, { 'master-cuotas': 1, 'master-utilizado': 1, 'liderbci-periodo': 1 });
+  assert.deepEqual(Object.keys(p.ids).sort(), ['movimientos/2026-10.json', 'movimientos/2026-11.json', 'movimientos/2026-12.json']);
+  assert.ok(p.ids['movimientos/2026-11.json'].includes('master|antes') && !p.ids['movimientos/2026-11.json'].includes('master|c1'));
+  // FAN: el saldo de partida pasa al 1 de enero con el saldo de ese momento; Copec no tenía saldo de partida
+  assert.deepEqual(p.saldos, { fan: { monto: 500000 - 10000 + 50000, fecha: '2027-01-01T00:00' } });
+  assert.deepEqual(p.facturaciones, ['2026-12-18']);              // la del inicio ya venía sin movimientos
+  // Aplicar el plan: cuentas.json y cada mes
+  const a = { 'cuentas.json': cs };
+  movs.forEach((m) => { const k = F.archivoMes(F.mesDe(m)); (a[k] = a[k] || []).push(m); });
+  a['cuentas.json'] = F.aplicar('cuentas.json', a['cuentas.json'], { id: 'b1', tipo: 'borrarMeses', saldos: p.saldos, previos: p.previos, facturaciones: p.facturaciones, fecha: hoy });
+  Object.keys(p.ids).forEach((k) => { a[k] = F.aplicar(k, a[k], { tipo: 'borrarMovimientos', ids: p.ids[k] }); });
+  const quedan = movsDe(a);
+  assert.deepEqual(quedan.filter((m) => m.fecha < '2027-01-01').map((m) => m.id).sort(), ['lider-dic20', 'master|c1', 'master|dic20']);
+  const despues = F.estadoCuentas(a['cuentas.json'], quedan, hoy);
+  assert.equal(despues.fan.saldo, antes.fan.saldo);
+  assert.equal(despues.fan.saldo, 538000);
+  assert.deepEqual([despues.master.utilizado, despues.master.disponible, despues.master.porPagar.falta, despues.master.cuotasPendiente],
+    [antes.master.utilizado, antes.master.disponible, antes.master.porPagar.falta, antes.master.cuotasPendiente]);
+  assert.deepEqual([despues.master.extracto.total, despues.master.extracto.anterior], [antes.master.extracto.total, antes.master.extracto.anterior]);
+  assert.deepEqual([despues.liderbci.total, despues.liderbci.puntosPeriodo], [antes.liderbci.total, antes.liderbci.puntosPeriodo]);
+  // El estado de cuenta de diciembre queda con el monto facturado del banco, sin detalle ni diferencia, y no se reabre
+  const dic = F.extractoMaster(F.cuenta(a['cuentas.json'], 'master'), quedan, '2026-12-18', hoy);
+  assert.deepEqual([dic.cerrada, dic.borrado, dic.conDetalle, dic.total, dic.diferencia, dic.anterior], [true, true, false, ex0.calculado, 0, 51166]);
+  const re = F.aplicar('cuentas.json', a['cuentas.json'], { id: 'b2', tipo: 'reabrirFacturacion', hasta: '2026-12-18' });
+  assert.equal(F.cuenta(re, 'master').facturaciones.length, 2);
+  // Repetir el plan ya no borra nada más
+  assert.equal(F.planBorrarMeses(a['cuentas.json'], quedan, '2027-01', hoy).n, 0);
+  // Si otro iPhone cambió el saldo de partida entretanto, no se pisa
+  const otro = F.aplicar('cuentas.json', cs, { id: 'k9', tipo: 'ajustesCuenta', cuenta: 'fan', valores: { saldo_inicial: { monto: 1, fecha: '2026-12-31T12:00' } } });
+  const o = F.aplicar('cuentas.json', otro, { id: 'b3', tipo: 'borrarMeses', saldos: p.saldos, previos: p.previos, facturaciones: [], fecha: hoy });
+  assert.deepEqual(F.cuenta(o, 'fan').saldo_inicial, { monto: 1, fecha: '2026-12-31T12:00' });
+  // LiderBCI sin periodo abierto: todo cuenta en el total, no se borra nada
+  const sinPeriodo = F.aplicar('cuentas.json', cs, { id: 'k8', tipo: 'ajustesCuenta', cuenta: 'liderbci', valores: { periodo_desde: null } });
+  assert.equal(F.planBorrarMeses(sinPeriodo, movs, '2027-01', hoy).quedan['liderbci-periodo'], 2);
+});
