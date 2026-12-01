@@ -547,3 +547,37 @@ test('Borrar hasta una fecha: FAN y Copec mantienen el saldo de hoy; Gastos y Me
   assert.equal(F.planBorrarHasta(cs, movs, md, 'liderbci', '2026-11-10', hoy).n, 0);
   assert.equal(F.planBorrarHasta(cs, movs, md, 'gastos', '2026-11-31', hoy).n, 0);
 });
+
+test('Pegar un aviso: fuente, fechas, montos y movimientos que aparecen', () => {
+  const fan = 'Te informamos que se ha realizado una compra por $15.990 con cargo a Cuenta ****4018 en FARMACIA AHUMADA el 23/11/2026 20:15. Revisa Saldos y Movimientos en App Mi Banco o Banco en Línea.';
+  const master = 'Te informamos que se ha realizado una compra por $4.063 con Tarjeta de Crédito ****9908 en COPEC PAY el 01/12/2026 07:40.';
+  const copec = 'Tu compra en Carga bip! se realizó con éxito\nMonto\n$5.000\nCuenta origen\nCuenta Vista ****1234, Copec Pay\nN° transacción\n845067\nFecha y hora\n2026-11-21 06:10:11';
+  // La fuente sale del texto (una compra en Copec con la tarjeta sigue siendo del banco); si no se reconoce, de la cuenta
+  assert.equal(F.fuenteAviso(fan, 'copec'), 'bancochile');
+  assert.equal(F.fuenteAviso(master, 'copec'), 'bancochile');
+  assert.equal(F.fuenteAviso(copec, 'fan'), 'copec');
+  assert.equal(F.fuenteAviso('Compra por $1.000 el 02/11/2026', 'copec'), 'copec');
+  assert.equal(F.fuenteAviso('Compra por $1.000 el 02/11/2026', 'master'), 'bancochile');
+  // Fechas y montos
+  assert.deepEqual(F.datosAviso(fan, '2026-12-01'), { fechas: ['2026-11-23'], montos: [15990], meses: ['2026-11'] });
+  assert.deepEqual(F.datosAviso(copec, '2026-12-01'), { fechas: ['2026-11-21'], montos: [5000], meses: ['2026-11'] });
+  assert.deepEqual(F.datosAviso('Pago por $ 250.000,50 el 30 de noviembre de 2026 y $1.200 el 2/12/2026', '2026-12-02'),
+    { fechas: ['2026-11-30', '2026-12-02'], montos: [250000, 1200], meses: ['2026-11', '2026-12'] });
+  // Fechas imposibles o futuras no cuentan; sin fecha o sin monto no es un aviso
+  assert.deepEqual(F.datosAviso('Compra por $100 el 31/11/2026 y el 15/12/2026', '2026-12-01').fechas, []);
+  assert.equal(F.pareceAviso(F.datosAviso('Hola, ¿cómo estás?', '2026-12-01')), false);
+  assert.equal(F.pareceAviso(F.datosAviso('Compra el 23/11/2026', '2026-12-01')), false);
+  assert.equal(F.pareceAviso(F.datosAviso(fan, '2026-12-01')), true);
+  // Movimientos ya anotados con la fecha y el monto del aviso (no los de LiderBCI, que se anota a mano)
+  const movs = [
+    { id: 'fan|2026-11-23T20:15|15990|FARMACIAAHUMADA', cuenta: 'fan', fecha: '2026-11-23', hora: '20:15', monto: 15990, tipo: 'compra' },
+    { id: 'lider-1', cuenta: 'liderbci', fecha: '2026-11-23', hora: '12:00', monto: 15990, tipo: 'compra' },
+    { id: 'fan|otro', cuenta: 'fan', fecha: '2026-11-22', hora: '10:00', monto: 15990, tipo: 'compra' },
+  ];
+  assert.deepEqual(F.coincidenAviso(movs, F.datosAviso(fan, '2026-12-01')).map((m) => m.id), ['fan|2026-11-23T20:15|15990|FARMACIAAHUMADA']);
+  assert.deepEqual(F.coincidenAviso(movs, F.datosAviso('nada', '2026-12-01')), []);
+  // Lo que llegó después de enviar el aviso
+  const nuevo = { id: 'copec|845067|5000|', cuenta: 'copec', fecha: '2026-11-21', hora: '06:10', monto: 5000, tipo: 'compra' };
+  assert.deepEqual(F.movimientosNuevos(movs.map((m) => m.id), movs.concat(nuevo)).map((m) => m.id), ['copec|845067|5000|']);
+  assert.deepEqual(F.movimientosNuevos(movs.map((m) => m.id), movs), []);
+});

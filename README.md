@@ -14,8 +14,8 @@ Mis créditos.
   como el estado de cuenta del banco (ver «Master» más abajo): después del cuadro principal van «Por pagar», el resumen
   de la facturación en curso y los movimientos de cada facturación, los estados de cuenta cerrados y, al final, las
   compras en cuotas. LiderBCI: al tocar «Puntos» en el recuadro se abre su
-  detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida. En FAN y Copec, al final
-  de sus movimientos, **Borrar hasta una fecha** (ver «Reglas»).
+  detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida. En FAN, Master y Copec,
+  **Pegar aviso** (ver «Reglas»). En FAN y Copec, al final de sus movimientos, **Borrar hasta una fecha** (ver «Reglas»).
 - **Pagos**: pagos del mes en dos secciones, mes nuevo e historial.
 - **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial. Las transferencias a ellas se
   anotan solas como mesada: la primera transferencia a cada persona aparece en «Transferencias por asignar» (y en «Por
@@ -93,6 +93,16 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
   los aportes de Mesadas que vinieron de esas transferencias. Mesadas: los aportes (`borrarAportes`); si un aporte vino
   de una transferencia, la transferencia pasa a `no_mesada` para que no se vuelva a anotar. Como «Borrar meses
   anteriores», revisa los meses guardados en GitHub, también los que el iPhone no tenía cargados.
+
+- Pegar aviso (FAN, Master y Copec, desde la versión 1.11.0): para un correo de aviso que no llegó solo. La app no lee
+  el texto: lo envía a `POST /api/aviso` de domesticas-api con la llave del iPhone (`{ fuente, asunto: '', texto }`),
+  igual que Atajos, y la tarea «Leer avisos» lo convierte en movimiento con el lector único, con el mismo id que si
+  hubiera llegado el correo. `fuenteAviso` decide la fuente por el texto (primero Banco de Chile, después Copec Pay; si
+  no se reconoce, la de la cuenta). `datosAviso` saca las fechas y los montos: el texto debe traer al menos uno de cada
+  uno. Antes de enviar, `coincidenAviso` busca en los meses de esas fechas (leídos de GitHub) movimientos con la misma
+  fecha y el mismo monto y los muestra («Enviar igual» o cancelar). Después de enviar, la app revisa esos meses cada 10
+  segundos hasta que aparece el movimiento (`movimientosNuevos`), por hasta 4 minutos (1 minuto si ese mismo texto ya se
+  había enviado, porque la función no lo guarda de nuevo). Si se cierra la hoja, el resultado se avisa abajo.
 
 ## Master
 

@@ -641,6 +641,7 @@ const I = {
   enlace: '<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
   envia: '<path d="M12 20V7"/><path d="M6.5 12.5 12 7l5.5 5.5"/><path d="M5 4h14"/>',
   billete: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+  pegar: '<rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10.5h6M9 14h6M9 17.5h3.5"/>',
   papelera: '<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/>',
 };
 const ico = (n, t = 24, g = 2) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -865,6 +866,8 @@ function vistaResumen() {
 }
 
 /* ---------- Cuentas ---------- */
+// FAN, Master y Copec: pegar el texto de un correo de aviso (hoja «pegar-aviso»)
+const botonPegarAviso = (id) => `<button class="d-boton d-boton--discreto c-con-ico" data-a="hoja" data-h="pegar-aviso" data-q="${id}">${ico('pegar', 18)}Pegar aviso</button>`;
 function vistaCuentas() {
   const D = datos(), id = ui.cuenta, e = D.E[id], h = D.h, ym = h.slice(0, 7);
   const segs = F.ORDEN.map((c) => `<button data-a="cuenta" data-c="${c}" aria-pressed="${id === c}">${NOMBRE[c]}</button>`).join('');
@@ -876,7 +879,7 @@ function vistaCuentas() {
       ? heroe('Saldo', F.pesos(e.saldo), [['Gastado en ' + F.nombreMes(ym).slice(0, 3), F.pesos(e.gastoMes)], ['Entró', F.pesos(e.entradasMes)], ['Desde', F.fechaCorta(e.desde.slice(0, 10))]])
       : heroe('Saldo', 'Sin definir', [['Cómo empezar', 'Trae su respaldo o ajusta el saldo']], null, true);
     if (e.definida && e.saldo < 0) html += '<p class="c-texto c-texto--alerta">El saldo calculado quedó bajo cero. Revisa si falta un depósito o ajusta el saldo.</p>';
-    acciones.push(`<button class="d-boton" data-a="hoja" data-h="mov" data-cuenta="${id}">Anotar</button>`, `<button class="d-boton d-boton--discreto" data-a="hoja" data-h="ajustar">Ajustar saldo</button>`);
+    acciones.push(`<button class="d-boton" data-a="hoja" data-h="mov" data-cuenta="${id}">Anotar</button>`, botonPegarAviso(id), `<button class="d-boton d-boton--discreto" data-a="hoja" data-h="ajustar">Ajustar saldo</button>`);
   } else {
     html += heroe('Por pagar en el periodo', F.pesos(e.total), [['Compras', F.pesos(e.compras)], ['Abonos', F.pesos(e.abonos)], ['Puntos', F.miles(e.puntos), 'data-a="hoja" data-h="detalle-puntos" aria-label="Puntos: ' + F.miles(e.puntos) + '. Ver el detalle"']]);
     acciones.push(`<button class="d-boton" data-a="hoja" data-h="mov" data-cuenta="liderbci">Anotar</button>`, `<button class="d-boton d-boton--discreto" data-a="hoja" data-h="cerrar-periodo">Cerrar periodo</button>`);
@@ -943,7 +946,7 @@ function vistaMaster(D) {
   const ver = `data-h="extracto" data-f="${A.hasta}"`;
   html += '<ul class="d-lista d-vidrio">' + bloquesResumen(ex, c, ver) +
     `<li class="c-fila-total"><button class="d-fila c-fila" data-a="hoja" ${ver}><span class="d-texto"><strong>Total ${A.estimado ? 'estimado' : 'a pagar'}</strong><span>Cierra el ${F.fechaCorta(A.hasta)}${A.estimado ? ' (estimado)' : ''}</span></span><span class="d-valor">${F.pesos(ex.total)}</span><span class="c-chev">${ico('chev', 18)}</span></button></li></ul>`;
-  html += '<div class="c-acciones"><button class="d-boton" data-a="hoja" data-h="mov" data-cuenta="master">Anotar</button>' +
+  html += '<div class="c-acciones"><button class="d-boton" data-a="hoja" data-h="mov" data-cuenta="master">Anotar</button>' + botonPegarAviso('master') +
     `<button class="d-boton d-boton--discreto c-con-ico" data-a="hoja" ${ver}>${ico('doc', 18)}Extracto</button>` +
     `<button class="d-boton d-boton--discreto c-boton-ancho" data-a="hoja" data-h="cerrar-fact">Cerrar ${F.nombreMes(A.mes)} con el estado de cuenta</button></div>`;
   // Movimientos de cada facturación desde el inicio, de la más nueva a la más antigua (sin las que se borraron)
@@ -1442,9 +1445,35 @@ function contenidoHoja() {
     html += `<p class="c-ayuda c-ayuda--hoja">${B.nota} Cada borrado queda en el historial de GitHub.</p>`;
     return html + `<div class="c-pila"><button type="button" class="d-boton c-boton-peligro" data-a="borrar-hasta" data-confirmar="Toca de nuevo para borrar">Borrar ${P.n} ${F.plural(P.n, 'registro', 'registros')}</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>`;
   }
+  if (t === 'pegar-aviso') {
+    // FAN, Master o Copec: el texto del correo va a domesticas-api y lo lee la tarea «Leer avisos» (ver enviarAviso)
+    const q = F.CUENTAS_AVISO.includes(hoja.q) ? hoja.q : 'fan', p = hoja.paso;
+    const cerrarB = (txt) => `<div class="c-pila"><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">${txt || 'Cerrar'}</button></div>`;
+    const lista = (ms) => '<ul class="d-lista d-vidrio">' + ms.map((m) => filaMov(m, { h, conCuenta: true })).join('') + '</ul>';
+    let html = `<h2>Pegar aviso en ${NOMBRE[q]}</h2>`;
+    if (p === 'revisando') return html + '<p class="c-cargando">Revisando si ya está anotado…</p>' + cerrarB('Cancelar');
+    if (p === 'enviando') return html + '<p class="c-cargando">Enviando el aviso…</p>';
+    if (p === 'coincide') return html + `<p>Ya hay ${hoja.coinciden.length === 1 ? 'un movimiento' : 'movimientos'} con la fecha y el monto de este aviso:</p>` + lista(hoja.coinciden) +
+      '<p>Si es otra compra, envíalo igual: se anota aparte. Si es la misma, no hace falta enviarlo.</p>' +
+      '<div class="c-pila"><button type="button" class="d-boton" data-a="aviso-igual">Enviar igual</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>';
+    if (p === 'esperando') return html + `<p>${hoja.repetido ? 'Ese mismo texto ya se había enviado.' : 'Aviso enviado.'} La tarea que lee los avisos lo anota en uno o dos minutos, igual que cuando llega el correo.</p>` +
+      '<p class="c-cargando">Esperando el movimiento…</p><p class="c-ayuda c-ayuda--hoja">Puedes cerrar esta hoja: cuando aparezca, se avisa abajo.</p>' + cerrarB();
+    if (p === 'listo') return html + `<p>${hoja.nuevos.length === 1 ? 'Se anotó:' : 'Se anotaron ' + hoja.nuevos.length + ' movimientos:'}</p>` + lista(hoja.nuevos) + cerrarB('Listo');
+    if (p === 'tarde') return html + (hoja.repetido
+      ? '<p>Ese mismo texto ya se había enviado antes y no apareció ningún movimiento nuevo: puede que el lector no lo reconozca. Anótalo con «Anotar».</p>'
+      : '<p>El aviso quedó guardado, pero el movimiento todavía no aparece. La tarea que lee los avisos a veces tarda más: revisa en unos minutos. Si no aparece, puede que el lector no reconozca el texto; en ese caso, anótalo con «Anotar».</p>') + cerrarB();
+    const de = { fan: 'del Banco de Chile (compra o giro con cargo a la cuenta)', master: 'del Banco de Chile (compra con la tarjeta, pago o devolución)', copec: 'de Copec Pay (carga bip! o compra con la Tarjeta digital)' }[q];
+    const ejemplo = { fan: 'Te informamos que se ha realizado una compra por $… con cargo a Cuenta ****…', master: 'Te informamos que se ha realizado una compra por $… con Tarjeta de Crédito ****…', copec: 'Tu compra en Carga bip! se realizó con éxito…' }[q];
+    html += `<form data-f="pegar-aviso"><p>Copia el texto del correo de aviso ${de} y pégalo aquí. Se lee igual que cuando el correo llega solo y queda en la cuenta que corresponde.</p>`;
+    if (!llave) html += '<p class="c-error">Este iPhone no está conectado. Conéctalo en Ajustes para enviar avisos.</p>';
+    html += `<label class="c-campo"><span>Texto del aviso</span><textarea name="texto" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${esc(ejemplo)}">${esc(hoja.texto || '')}</textarea></label>` +
+      `<div class="c-pila c-pila--suelta"><button type="button" class="d-boton d-boton--discreto c-con-ico" data-a="pegar-portapapeles">${ico('pegar', 18)}Pegar lo copiado</button></div>`;
+    return html + pie('Enviar aviso') + '</form>';
+  }
   if (t === 'ayuda') return '<h2>Cómo funciona Finanzas</h2>' +
     '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Nuevo registro» (tipo Ingreso). <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los pagos de Master + los pagos de cuota de Mis créditos que suman a gasto + los gastos que anotas con «Nuevo registro» (tipo Gasto). <b>Disponible</b> = ingresos − gastos.</p><p>Las compras con Master y LiderBCI no suman porque son tarjetas de crédito: lo que suma es el pago de la tarjeta. El comprobante de pago de Master llega solo y queda como pago en Master (baja lo que falta por pagar) y como gasto del mes; el pago en dólares solo como gasto. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
     '<h3>FAN y Copec</h3><p>Saldo = el saldo que ajustaste, más lo que entró y menos lo que salió desde ese momento. Las compras y giros de FAN y los cargos de Copec llegan solos con los avisos; los depósitos y abonos se anotan con +. FAN sigue una sola cuenta: los avisos de otra terminación no cuentan.</p>' +
+    '<h3>Pegar aviso</h3><p>En FAN, Master y Copec, para cuando un correo de aviso no llegó solo. Copia el texto del correo del Banco de Chile o de Copec Pay, pégalo en «Pegar aviso» y envíalo: se lee igual que el correo que envía Atajos, con el mismo lector, y el movimiento aparece en uno o dos minutos en la cuenta que corresponde (también un pago de Master o una transferencia). Si ya hay un movimiento con la misma fecha y el mismo monto, la app lo muestra antes de enviar.</p>' +
     '<h3>Master</h3><p>Se lleva igual que el estado de cuenta del banco, por facturaciones: cada una va del día siguiente al cierre anterior hasta su cierre. Empieza desde un estado de cuenta (el de noviembre 2026) y desde ahí suma lo que llega por aviso o se anota.</p>' +
     '<p><b>Total a pagar</b> = saldo anterior (el monto facturado de la facturación anterior) − pagos + compras Titular + compras Adicional + cuotas + cargos − abonos. Es la misma cuenta del banco.</p>' +
     '<p><b>Compras en cuotas</b>: no son de Titular ni de Adicional. Ocupan todo su monto en el cupo desde la compra y se cobran una cuota por facturación, desde la siguiente a la de la compra (en el estado de cuenta de la compra aparecen como 00/03). Si tienen interés, anota el valor de la cuota.</p>' +
@@ -1622,6 +1651,67 @@ async function proponerDividendo() {
   } catch (e) {}
 }
 
+/* ---------- Pegar un aviso ---------- */
+// FAN, Master y Copec: el texto del correo va a domesticas-api (/api/aviso), igual que el que envía Atajos, y la tarea
+// «Leer avisos» de pablocarvallo/datos lo convierte en movimiento con el lector único. Antes se revisa si ya hay un
+// movimiento con su fecha y su monto; después se revisan cada 10 segundos los meses de sus fechas hasta que aparece
+// (hasta 4 minutos; 1 minuto si ese mismo texto ya se había enviado, porque no se vuelve a leer). Si se cierra la hoja,
+// la espera sigue y el resultado se avisa abajo.
+const ESPERA_AVISO = { cada: 10000, max: 240000, repetido: 60000 };
+let espera = null;
+const enHoja = (n) => !!hoja && hoja.tipo === 'pegar-aviso' && hoja.envio === n;
+function textoError(e) {
+  if (e.status === 401) return 'La llave de este iPhone ya no es válida. Conéctalo de nuevo en Ajustes.';
+  if (e.status === 403) return 'domesticas-api todavía no recibe avisos desde la app. Intenta de nuevo en unos minutos.';
+  if (e.status) return 'No se pudo enviar: ' + e.message;
+  return 'Sin conexión con domesticas-api. Revisa la señal e intenta de nuevo.';
+}
+async function leerMeses(lista) {
+  const ds = await Promise.all(lista.map((a) => api('GET', '/api/datos?archivo=' + encodeURIComponent(a))));
+  return ds.flatMap((d) => (Array.isArray(d.contenido) ? d.contenido : []));
+}
+async function enviarAviso(igual) {
+  if (!hoja || hoja.tipo !== 'pegar-aviso') return;
+  const n = F.nuevoId('e'), q = hoja.q, texto = hoja.texto, info = F.datosAviso(texto, hoy());
+  const meses = info.meses.slice(-3).map(F.archivoMes);
+  hoja.envio = n; hoja.paso = 'revisando'; repintarHoja();
+  const volver = (msg) => { if (!enHoja(n)) return; hoja.paso = null; repintarHoja(); errorHoja(msg); };
+  let antes;
+  try { antes = await leerMeses(meses); } catch (e) { return volver(textoError(e)); }
+  if (!enHoja(n)) return;
+  const coinciden = igual ? [] : F.coincidenAviso(antes, info);
+  if (coinciden.length) { hoja.paso = 'coincide'; hoja.coinciden = coinciden; repintarHoja(); return; }
+  hoja.paso = 'enviando'; repintarHoja();
+  let r;
+  try { r = await api('POST', '/api/aviso', { fuente: F.fuenteAviso(texto, q), asunto: '', texto }); } catch (e) { return volver(textoError(e)); }
+  if (espera) clearTimeout(espera.timer);
+  espera = { n, meses, antes: antes.map((m) => m.id), hasta: Date.now() + (r.repetido ? ESPERA_AVISO.repetido : ESPERA_AVISO.max) };
+  espera.timer = setTimeout(revisarAviso, ESPERA_AVISO.cada);
+  if (enHoja(n)) { hoja.paso = 'esperando'; hoja.repetido = !!r.repetido; repintarHoja(); }
+}
+async function revisarAviso() {
+  const e = espera;
+  if (!e) return;
+  let nuevos = [];
+  try { nuevos = F.movimientosNuevos(e.antes, await leerMeses(e.meses)); } catch (err) {}
+  if (espera !== e) return;
+  if (nuevos.length) {
+    espera = null;
+    await sincronizar(true);
+    if (enHoja(e.n)) { hoja.paso = 'listo'; hoja.nuevos = nuevos; repintarHoja(); return; }
+    const m = nuevos[0];
+    avisar(nuevos.length === 1 ? 'Aviso anotado' : nuevos.length + ' movimientos anotados', nuevos.length === 1 ? (m.cuenta === 'flujo' ? F.NOMBRE_TIPO[m.tipo] : NOMBRE[m.cuenta]) + ' · ' + m.comercio + ' ' + montoTxt(m) : 'Desde el aviso pegado');
+    return;
+  }
+  if (Date.now() >= e.hasta) {
+    espera = null;
+    if (enHoja(e.n)) { hoja.paso = 'tarde'; repintarHoja(); }
+    else avisar('El aviso pegado todavía no aparece', 'Revisa en unos minutos; si no aparece, anótalo a mano', true);
+    return;
+  }
+  e.timer = setTimeout(revisarAviso, ESPERA_AVISO.cada);
+}
+
 /* ---------- Navegación ---------- */
 // Cambia de página. La de un crédito entra desde la derecha y, al volver, la lista de créditos queda donde estaba.
 let tPaso = 0, scrollLista = 0;
@@ -1668,6 +1758,19 @@ const ACCIONES = {
     entregarArchivo(bytes, X.nombreExtracto(hoja.ex), X.XLSX_MIME);
   },
   'extracto-ver'(el) { if (!hoja) return; hoja.f = el.dataset.f; repintarHoja(); $('hoja').scrollTop = 0; },
+  // Pegar aviso: lo copiado va al cuadro (iOS pide permiso con «Pegar»); si no se puede, se pega a mano
+  async 'pegar-portapapeles'() {
+    const ta = $('hoja').querySelector('textarea[name="texto"]');
+    if (!ta) return;
+    try {
+      const t = await navigator.clipboard.readText();
+      if (!t || !t.trim()) { avisar('No hay texto copiado', 'Copia el texto del correo de aviso', true); return; }
+      ta.value = t.trim(); errorHoja('');
+    } catch (e) {
+      ta.focus(); avisar('No se pudo leer lo copiado', 'Mantén el dedo en el cuadro y elige «Pegar»', true);
+    }
+  },
+  'aviso-igual'() { if (hoja && hoja.tipo === 'pegar-aviso') enviarAviso(true); },
   'flujo-ver'(el) { if (!hoja) return; flujoYm = el.dataset.m === hoy().slice(0, 7) ? null : el.dataset.m; repintarHoja(); $('hoja').scrollTop = 0; },
   // Anotar un ingreso o un gasto (cuenta «flujo»), desde el Resumen o desde la hoja de ingresos y gastos.
   // «Nuevo registro» (Resumen) no trae tipo: abre en Gasto y en la hoja se elige Ingreso o Gasto.
@@ -1870,6 +1973,15 @@ const FORMULARIOS = {
       mostrar(e.message === 'Failed to fetch' || e.message === 'Load failed' ? 'Sin conexión con domesticas-api. Revisa la señal e intenta de nuevo.' : e.message);
       b.disabled = false; b.textContent = 'Conectar este iPhone';
     }
+  },
+  'pegar-aviso'(f) {
+    const texto = String(f.texto.value || '').trim();
+    hoja.texto = texto;
+    if (!llave) return errorHoja('Conecta este iPhone en Ajustes para enviar avisos.');
+    if (!texto) return errorHoja('Pega el texto del correo de aviso.');
+    if (texto.length > 60000) return errorHoja('El texto es demasiado largo: copia solo el aviso.');
+    if (!F.pareceAviso(F.datosAviso(texto, hoy()))) return errorHoja('No se encuentra el monto con $ y la fecha del aviso. Copia el texto completo del correo.');
+    enviarAviso(false);
   },
   importar(f) {
     const err = $('errImportar'), r = F.leerRespaldo(f.texto.value);
