@@ -258,6 +258,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .d-heroe .c-pie-boton:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 6px; }
 /* Ingresos y gastos del mes (primer cuadro del Resumen) */
 .c-flujo .d-pie { gap: var(--space-6); }
+.c-flujo-cc { position: relative; z-index: 1; margin: var(--space-1) 0 0; font: 400 15px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
+.c-flujo-cc b { font-weight: 600; white-space: nowrap; }
 .c-flujo-botones { position: relative; z-index: 1; display: flex; gap: 10px; margin-top: var(--space-4); }
 .c-flujo-boton { flex: 1 1 0; appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 40px; padding: 0 14px; border-radius: var(--radius-capsula); font: 600 15px/20px var(--font-sans); color: inherit;
@@ -836,10 +838,13 @@ function tarjetaCuenta(id, e) {
 // Primer cuadro del Resumen: ingresos, gastos y disponible del mes. Ingresos a mano; gastos = FAN + Copec +
 // transferencias + gastos anotados (Master y LiderBCI no cuentan). Al tocar ingresos o gastos se abre el detalle.
 // Un solo botón, «Nuevo registro», anota un ingreso o un gasto: el tipo se elige en la hoja.
-function tarjetaFlujo(FL) {
+// Bajo la cifra, «Disponible cuenta corriente» = ingresos − gastos − saldo de FAN (del tamaño de «Ingresos» y «Gastos»).
+function tarjetaFlujo(FL, fan) {
   const ver = 'data-a="hoja" data-h="flujo"';
+  const cc = fan && fan.definida ? F.pesos(FL.disponible - fan.saldo) : 'falta el saldo de FAN';
   return `<section class="d-heroe c-flujo"><span class="d-etiqueta">Disponible en ${F.nombreMes(FL.ym)}</span>` +
     `<span class="d-cifra-grande${Math.abs(FL.disponible) >= 1e8 ? ' c-cifra-chica' : ''}">${F.pesos(FL.disponible)}</span>` +
+    `<p class="c-flujo-cc">Disponible cuenta corriente: <b>${cc}</b></p>` +
     `<div class="d-pie"><button class="c-pie-boton" ${ver} aria-label="Ingresos del mes: ${F.pesos(FL.ingresos)}. Ver detalle">Ingresos<b>${F.pesos(FL.ingresos)}${ico('chev', 15, 2.6)}</b></button>` +
     `<button class="c-pie-boton" ${ver} aria-label="Gastos del mes: ${F.pesos(FL.gastos)}. Ver detalle">Gastos<b>${F.pesos(FL.gastos)}${ico('chev', 15, 2.6)}</b></button></div>` +
     `<div class="c-flujo-botones"><button class="c-flujo-boton" data-a="anotar-flujo">${ico('mas', 16, 2.6)}Nuevo registro</button></div></section>`;
@@ -849,7 +854,7 @@ function vistaResumen() {
   const todos = F.avisos(E, D.P, h);
   const urgentes = todos.filter((x) => x.tono !== 'info'), info = todos.filter((x) => x.tono === 'info');
   // Arriba, ingresos, gastos y disponible del mes; después, los totales de las cuatro cuentas
-  let html = tarjetaFlujo(D.FL);
+  let html = tarjetaFlujo(D.FL, E.fan);
   html += seccion('Cuentas', '<a href="#" data-a="tab" data-t="cuentas">Detalle</a>') + '<div class="c-rejilla">' + F.ORDEN.map((id) => tarjetaCuenta(id, E[id])).join('') + '</div>';
   if (urgentes.length) html += seccion('Avisos') + listaAvisos(urgentes);
   const T = D.CR.total;
