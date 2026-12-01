@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -622,6 +622,50 @@ export function avisos(E, P, hoy) {
     if (urgentes.length) out.push({ tono: 'aviso', peso: 4, ir: 'pagos', texto: urgentes.length === 1 ? 'Falta pagar: ' + urgentes[0].texto : 'Faltan ' + urgentes.length + ' pagos del mes' });
   }
   return out.sort((a, b) => a.peso - b.peso);
+}
+
+/* ---------- Pegar un aviso ---------- */
+// En FAN, Master y Copec se puede pegar el texto de un correo de aviso. La app no lo lee: lo envía a domesticas-api
+// (/api/aviso) igual que Atajos, y la tarea «Leer avisos» de pablocarvallo/datos lo convierte en movimiento con el
+// lector único (mismo id que si hubiera llegado el correo). Aquí solo se decide la fuente y se sacan las fechas y
+// montos del texto, para saber qué meses revisar y reconocer un movimiento que ya estaba anotado.
+export const CUENTAS_AVISO = ['fan', 'master', 'copec'];
+const FUENTE_DE = { fan: 'bancochile', master: 'bancochile', copec: 'copec' };
+// Primero el Banco de Chile: una compra de FAN o de Master puede tener a Copec como comercio
+export function fuenteAviso(texto, cuenta) {
+  const t = plano(texto);
+  if (/banco\s*de\s*chile|bancochile|banco\s+en\s+linea|app\s+mi\s+banco|te\s+informamos\s+que\s+se\s+ha\s+realizado/.test(t)) return 'bancochile';
+  if (/copec\s*pay|carga\s+bip/.test(t)) return 'copec';
+  return FUENTE_DE[cuenta] || 'bancochile';
+}
+// Fechas «dd/mm/aaaa» (Banco de Chile), «aaaa-mm-dd» (Copec Pay) o «dd de mes de aaaa», hasta mañana; montos «$ 12.345»
+// (sin decimales). Meses: los de las fechas, del más antiguo al más nuevo.
+export function datosAviso(texto, hoy) {
+  const t = String(texto || ''), fechas = [], montos = [];
+  let m;
+  const reDMA = /(\d{1,2})\/(\d{1,2})\/(\d{4})/g, reAMD = /(\d{4})-(\d{1,2})-(\d{1,2})/g;
+  const reLarga = new RegExp('(\\d{1,2})\\s+de\\s+(' + MESES.join('|') + ')\\s+(?:de\\s+|del\\s+)?(\\d{4})', 'gi');
+  while ((m = reDMA.exec(t))) fechas.push(m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]));
+  while ((m = reAMD.exec(t))) fechas.push(m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]));
+  while ((m = reLarga.exec(t))) fechas.push(m[3] + '-' + pad(MESES.indexOf(m[2].toLowerCase()) + 1) + '-' + pad(+m[1]));
+  const reMonto = /\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?![\d.]*\d)/g;
+  while ((m = reMonto.exec(t))) montos.push(+m[1].replace(/\./g, ''));
+  const tope = hoy ? sumarDias(hoy, 1) : '9999-12-31';
+  const unicos = (l) => l.filter((x, i) => l.indexOf(x) === i);
+  const validas = unicos(fechas.filter((f) => esFecha(f) && f <= tope)).sort();
+  return { fechas: validas, montos: unicos(montos.filter((n) => n > 0)), meses: unicos(validas.map((f) => f.slice(0, 7))) };
+}
+// Un aviso trae al menos una fecha y un monto
+export const pareceAviso = (info) => !!info && info.fechas.length > 0 && info.montos.length > 0;
+// Movimientos de FAN, Master, Copec o transferencias con la fecha y el monto de un aviso (ya anotados)
+export function coincidenAviso(movs, info) {
+  if (!pareceAviso(info)) return [];
+  return ordenar((movs || []).filter((m) => (CUENTAS_AVISO.includes(m.cuenta) || m.cuenta === 'flujo') && info.fechas.includes(m.fecha) && info.montos.includes(m.monto)));
+}
+// Los movimientos que aparecieron después de enviar el aviso (los ids de antes no cuentan)
+export function movimientosNuevos(antes, movs) {
+  const ya = new Set(antes || []);
+  return ordenar((movs || []).filter((m) => m && m.id && !ya.has(m.id)));
 }
 
 /* ---------- Cambios ---------- */
