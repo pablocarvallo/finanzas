@@ -18,9 +18,10 @@ Mis créditos.
   **Pegar aviso** (ver «Reglas»). En FAN y Copec, al final de sus movimientos, **Borrar hasta una fecha** (ver «Reglas»).
 - **Pagos**: pagos del mes en dos secciones, mes nuevo e historial.
 - **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial. Las transferencias a ellas se
-  anotan solas como mesada: la primera transferencia a alguien llamado Josefina o Emilia aparece en «Transferencias por
-  asignar» (y en «Por completar» del Resumen) para decir si es de Piti, de Emi o de nadie, y se recuerda. Las
-  transferencias a cualquier otra persona quedan como «no es mesada» sin preguntar (desde la 1.12.0). Al final del historial, **Borrar
+  preguntan una por una: cada transferencia a alguien llamado Josefina o Emilia aparece en «Transferencias por asignar»
+  (y en «Por completar» del Resumen) para decir si es de Piti, de Emi o de nadie, porque no todas son mesada (desde la
+  1.13.0; no se recuerda nada para la persona). Las transferencias a cualquier otra persona quedan como «no es mesada»
+  sin preguntar (desde la 1.12.0). Al final del historial, **Borrar
   aportes hasta una fecha**.
 - **Mis créditos**: consumo, hipotecario (UF) y deudas con abonos; pagos de cuota, abonos, saldo y término estimado.
   Al tocar un crédito se abre su página a pantalla completa (sin la barra de pestañas): saldo, anillo con las cuotas
@@ -71,12 +72,14 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
   dólares, que Master no lleva, llega como gasto con `tarjeta`. Tampoco cuentan los depósitos en FAN, los abonos a
   Copec ni las transferencias a cuentas propias (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte: se pagan por
   transferencia, que ya cuenta como gasto.
-- Disponible cuenta corriente (`disponibleCuentaCorriente`, desde la 1.12.0) = ingresos − gastos − saldo de FAN, sin las
-  compras de Copec: se pagan con el saldo de Copec, no con la cuenta corriente. Lo que sale de la cuenta corriente hacia
-  Copec es la transferencia a Copec, que el lector no registra (es a una cuenta propia) y se anota como gasto a mano.
+- Copec es una cuenta aparte, con saldo propio (desde la 1.13.0): la transferencia a Copec se anota como abono en Copec
+  (el lector no registra las transferencias a cuentas propias) y no es gasto; los gastos son las compras con Copec. En el
+  detalle del mes se ve cuánto se transfirió a Copec (`aCopec`).
+- Disponible cuenta corriente (`disponibleCuentaCorriente`) = ingresos − gastos − saldo de FAN + compras con Copec −
+  transferencias a Copec del mes: la transferencia a Copec baja la cuenta corriente y las compras con Copec no.
 - Mesadas por transferencia: en `mesadas.json`, `destinatarios` ({ CLAVE: { nombre, hija } }, hija '' si no es mesada)
-  dice de quién es cada destinatario (sin asignar: se pregunta solo si el nombre tiene Josefina o Emilia,
-  `puedeSerMesada`; si no, no es mesada); el aporte de una transferencia lleva `origen: "transferencia"` y `mov` (id del
+  dice de quién es cada destinatario (si el nombre tiene Josefina o Emilia, `puedeSerMesada`, no se usa: se pregunta
+  por cada transferencia; sin asignar, no es mesada); el aporte de una transferencia lleva `origen: "transferencia"` y `mov` (id del
   movimiento). `no_mesada` guarda las transferencias cuyo aporte se eliminó, para no volver a agregarlo. La tarea «Leer
   avisos» anota sola la mesada de cada transferencia nueva a un destinatario asignado.
 - Mis créditos: saldo = valor presente de las cuotas que faltan + ajuste, redondeado a $10.000 (total de consumo a
