@@ -838,8 +838,9 @@ function tarjetaCuenta(id, e) {
 // Primer cuadro del Resumen: ingresos, gastos y disponible del mes. Ingresos a mano; gastos = FAN + Copec +
 // transferencias + gastos anotados (Master y LiderBCI no cuentan). Al tocar ingresos o gastos se abre el detalle.
 // Un solo botón, «Nuevo registro», anota un ingreso o un gasto: el tipo se elige en la hoja.
-// Bajo la cifra, «Disponible cuenta corriente» = ingresos − gastos − saldo de FAN, sin las compras de Copec (se pagan con
-// el saldo de Copec; la transferencia a Copec se anota como gasto), del tamaño de «Ingresos» y «Gastos».
+// Bajo la cifra, «Disponible cuenta corriente» = ingresos − gastos − saldo de FAN, con Copec como cuenta aparte: la
+// transferencia a Copec (abono) la baja y las compras con Copec no (F.disponibleCuentaCorriente). Del tamaño de «Ingresos»
+// y «Gastos».
 function tarjetaFlujo(FL, fan) {
   const ver = 'data-a="hoja" data-h="flujo"';
   const disp = F.disponibleCuentaCorriente(FL, fan), cc = disp != null ? F.pesos(disp) : 'falta el saldo de FAN';
@@ -1005,9 +1006,9 @@ function vistaMesadas() {
   html += '<div class="c-dos">' + M.personas.map((p) => `<article class="d-vidrio c-hija"><span class="c-cuenta-etq">${p} · en total</span><div class="c-cuenta-cifra">${F.pesos(M.por[p].total)}</div><div class="c-cuenta-det">${M.por[p].n} ${F.plural(M.por[p].n, 'aporte', 'aportes')}</div></article>`).join('') + '</div>';
   html += `<p class="c-texto">Total entregado a las dos: <b>${F.pesos(M.total)}</b>.</p>`;
   html += '<div class="c-acciones"><button class="d-boton" data-a="hoja" data-h="aporte">Anotar aporte</button></div>';
-  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Solo se pregunta por las transferencias a Josefina o Emilia; las demás quedan como «no es mesada» sin preguntar. Anota aquí lo que no pagues por transferencia. Las mesadas no se suman otra vez a los gastos: las transferencias ya cuentan.</p>`;
+  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Cada transferencia a Josefina o Emilia se pregunta (no todas son mesada); las demás quedan como «no es mesada» sin preguntar. Anota aquí lo que no pagues por transferencia. Las mesadas no se suman otra vez a los gastos: las transferencias ya cuentan.</p>`;
   const porAsignar = F.transferenciasPorAsignar(D.mesadas, D.movs);
-  if (porAsignar.length) html += seccion('Transferencias por asignar') + '<p class="c-nota" style="margin:-2px 20px 10px">Toca una para decir si es mesada de ' + M.personas.join(' o de ') + '. Se recuerda para las próximas transferencias a esa persona.</p>' +
+  if (porAsignar.length) html += seccion('Transferencias por asignar') + '<p class="c-nota" style="margin:-2px 20px 10px">Toca una para decir si es mesada de ' + M.personas.join(' o de ') + ' o si no es mesada.</p>' +
     '<ul class="d-lista d-vidrio">' + porAsignar.slice(0, 6).map((m) => filaMov(m, { h, sinTipo: true })).join('') + '</ul>' +
     (porAsignar.length > 6 ? `<p class="c-nota">Y ${porAsignar.length - 6} más.</p>` : '');
   const filtro = M.personas.includes(ui.hija) ? ui.hija : '';
@@ -1133,11 +1134,14 @@ function vistaAjustes() {
 }
 
 /* ---------- Hojas ---------- */
-// En la hoja de una transferencia: si es mesada de una hija, y si eso vale para las próximas transferencias a esa persona
+// En la hoja de una transferencia: si es mesada de una hija, y si eso vale para las próximas transferencias a esa persona.
+// A Josefina o Emilia se decide en cada transferencia (no todas son mesada): sin «Recordar».
 function campoMesada(D, m) {
   const md = D.mesadas, ap = F.aporteDeMovimiento(md, m.id), rec = F.hijaDeDestinatario(md, m.comercio);
   const hija = hoja.v && hoja.v.mesada != null ? hoja.v.mesada : ap ? ap.hija : '';
-  return `<fieldset class="c-campo"><legend>¿Es mesada?</legend>${chips('mesada', [['', 'No']].concat(D.M.personas.map((p) => [p, p])), hija)}` +
+  const opciones = `<fieldset class="c-campo"><legend>¿Es mesada?</legend>${chips('mesada', [['', 'No']].concat(D.M.personas.map((p) => [p, p])), hija)}`;
+  if (F.puedeSerMesada(m.comercio)) return opciones + '<p class="c-nota" style="margin:8px 0 0">Se decide en cada transferencia: no todas las transferencias a ' + esc(m.comercio) + ' son mesada.</p></fieldset>';
+  return opciones +
     `<label class="c-interruptor"><span>Recordar para ${esc(m.comercio)}<small>${rec ? 'Hoy: mesada de ' + esc(rec) : rec === '' ? 'Hoy: no es mesada' : 'Las próximas transferencias se asignan solas'}</small></span>` +
     `<input type="checkbox" name="recordar"${rec === null || rec === hija ? ' checked' : ''}></label></fieldset>`;
 }
@@ -1224,6 +1228,8 @@ function contenidoHoja() {
     if (L.creditos.length) html += '<h3>Pagos de créditos</h3><ul class="d-lista d-vidrio">' + L.creditos.map((x) => fila({ icono: 'moneda', titulo: esc(x.nombre),
       sub: cuando(x.fecha, h) + ' · ' + (x.tipo === 'abono' ? 'abono' : 'cuota ' + x.num) + (x.sinMonto ? ' · falta el monto en pesos' : ''), valor: '−' + F.pesos(x.monto), a: 'credito', attrs: `data-id="${esc(x.credito)}"`, chev: true })).join('') + '</ul>';
     if (L.otros.length) html += '<h3>Otros gastos</h3>' + lista(L.otros, '');
+    // La transferencia a Copec no es gasto: pasa dinero de la cuenta corriente al saldo de Copec
+    if (FL.aCopec) html += `<p>Transferido a Copec en ${F.nombreMes(ym)}: <b>${F.pesos(FL.aCopec)}</b>. No es gasto: baja la cuenta corriente y sube el saldo de Copec; los gastos son las compras con Copec.</p>`;
     html += boton('gasto', 'Anotar gasto');
     html += `<div class="c-pila c-pila--suelta"><button type="button" class="d-boton d-boton--discreto c-con-ico" data-a="hoja" data-h="borrar-hasta" data-q="gastos" data-volver="flujo">${ico('papelera', 18)}Borrar gastos hasta una fecha</button></div>`;
     html += '<p class="c-ayuda c-ayuda--hoja">Las compras con Master y LiderBCI no suman: son tarjetas de crédito. Lo que suma es el pago de Master, cuando llega su aviso o lo anotas en Master. De Mis créditos suman los pagos de los créditos marcados así (no los que pagas por transferencia). Tampoco suman los depósitos en FAN, los abonos a Copec ni las transferencias a tus propias cuentas, que es dinero que se mueve entre cuentas tuyas. Las devoluciones de compras anuladas restan.</p>';

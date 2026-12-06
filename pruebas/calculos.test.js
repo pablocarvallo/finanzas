@@ -363,22 +363,21 @@ test('Ingresos, gastos y transferencias no cambian los saldos de las cuentas', (
 
 test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y no sumar dos veces al gasto', () => {
   const tef = (id, nombre, monto, fecha, mensaje) => ({ id, origen: 'aviso', cuenta: 'flujo', tipo: 'transferencia', comercio: nombre, monto, fecha, hora: '09:00', ...(mensaje ? { mensaje } : {}) });
-  const t1 = tef('tef|A1', 'Josefina Soto', 20000, '2026-11-02', 'mes'), t2 = tef('tef|A2', 'JOSEFINA SOTO', 5000, '2026-11-10');
+  const t1 = tef('tef|A1', 'Ana Soto', 20000, '2026-11-02', 'mes'), t2 = tef('tef|A2', 'ANA SOTO', 5000, '2026-11-10');
   const t3 = tef('tef|B1', 'Gasfíter Pérez', 45000, '2026-11-05'), t4 = tef('tef|C1', 'Emilia Soto', 15000, '2026-11-06');
   const movs = [t1, t2, t3, t4];
   let md = { personas: ['Piti', 'Emi'], aportes: [{ id: 'a1', hija: 'Emi', monto: 3500, asunto: 'Almuerzo', fecha: '2026-11-09', registrado: 1 }] };
-  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|A2', 'tef|C1', 'tef|A1']);
+  // Solo se pregunta por Emilia; Ana y el gasfíter no son mesada sin preguntar
+  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|C1']);
   assert.equal(F.mesadasPendientes(md, movs).length, 0);
-  // El gasfíter no se pregunta: no es Josefina ni Emilia
-  assert.equal(F.hijaDeDestinatario(md, 'Gasfíter Pérez'), '');
-  // La primera transferencia a Josefina es de Piti, y se recuerda: la segunda (con el nombre en mayúsculas) queda pendiente
+  // Ana se asigna a mano a Piti y se recuerda: la segunda (con el nombre en mayúsculas) queda pendiente
   md = F.aplicar('mesadas.json', md, { id: 'k1', tipo: 'mesadaTransferencia', mov: t1, hija: 'Piti', recordar: true, registrado: 10 });
-  assert.deepEqual(F.aporteDeMovimiento(md, 'tef|A1'), { id: 'a-tef|A1', hija: 'Piti', monto: 20000, asunto: 'Mes', fecha: '2026-11-02', registrado: 10, origen: 'transferencia', mov: 'tef|A1', destinatario: 'Josefina Soto' });
-  assert.equal(F.hijaDeDestinatario(md, 'Jósefina  Soto'), 'Piti');
+  assert.deepEqual(F.aporteDeMovimiento(md, 'tef|A1'), { id: 'a-tef|A1', hija: 'Piti', monto: 20000, asunto: 'Mes', fecha: '2026-11-02', registrado: 10, origen: 'transferencia', mov: 'tef|A1', destinatario: 'Ana Soto' });
+  assert.equal(F.hijaDeDestinatario(md, 'Ána  Soto'), 'Piti');
   assert.deepEqual(F.mesadasPendientes(md, movs).map((x) => [x.mov.id, x.hija]), [['tef|A2', 'Piti']]);
   md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t2, hija: 'Piti', registrado: 11 });
   assert.equal(F.mesadasPendientes(md, movs).length, 0);
-  // El gasfíter no es mesada (y se recuerda); la de Emilia es de Emi solo esta vez
+  // El gasfíter no es mesada; la de Emilia es de Emi solo esta vez
   md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t3, hija: '', recordar: true });
   md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: t4, hija: 'Emi' });
   assert.equal(F.hijaDeDestinatario(md, 'Gasfíter Pérez'), '');
@@ -398,36 +397,44 @@ test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y
   assert.equal(F.flujoMes(cuentas(), movs, '2026-11').partes.transferencias, 85000);
 });
 
-test('Mesadas por transferencia: solo se pregunta por Josefina o Emilia', () => {
+test('Mesadas por transferencia: a Josefina o Emilia se pregunta por cada una; a los demás, nunca', () => {
   const tef = (id, nombre, fecha) => ({ id, origen: 'aviso', cuenta: 'flujo', tipo: 'transferencia', comercio: nombre, monto: 10000, fecha, hora: '09:00' });
   const movs = [tef('tef|1', 'Marcelo Carvallo Ceroni', '2026-12-06'), tef('tef|2', 'Lorena Saez', '2026-12-05'), tef('tef|3', 'María Josefina Carvallo Sáez', '2026-12-04'),
-    tef('tef|4', 'Emilia Carvallo', '2026-12-03'), tef('tef|5', 'Fintual', '2026-12-02')];
+    tef('tef|4', 'Emilia Carvallo', '2026-12-03'), tef('tef|5', 'Fintual', '2026-12-02'), tef('tef|6', 'Josefina Carvallo', '2026-12-01')];
   let md = { personas: ['Piti', 'Emi'], aportes: [] };
   assert.deepEqual(['Marcelo Carvallo Ceroni', 'Lorena Saez', 'Fintual', 'Emiliano Rojas', 'Josefa Díaz'].map((n) => F.hijaDeDestinatario(md, n)), ['', '', '', '', '']);
   assert.deepEqual(['Josefina Carvallo', 'MARIA JOSEFINA CARVALLO', 'Emilia Carvallo', 'emilia'].map((n) => F.hijaDeDestinatario(md, n)), [null, null, null, null]);
-  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|3', 'tef|4']);
-  assert.equal(F.mesadasPendientes(md, movs).length, 0);
-  // Lo ya decidido para un destinatario manda: Josefina es de Piti; alguien más se puede asignar a mano
-  md.destinatarios = { MARIAJOSEFINACARVALLOSAEZ: { nombre: 'María Josefina Carvallo Sáez', hija: 'Piti' }, LORENASAEZ: { nombre: 'Lorena Saez', hija: 'Emi' } };
-  assert.deepEqual(F.mesadasPendientes(md, movs).map((x) => [x.mov.id, x.hija]), [['tef|2', 'Emi'], ['tef|3', 'Piti']]);
-  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|4']);
+  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|3', 'tef|4', 'tef|6']);
+  // Lo recordado antes para Josefina o Emilia ya no manda (se pregunta igual); para los demás, sí
+  md.destinatarios = { JOSEFINACARVALLO: { nombre: 'Josefina Carvallo', hija: 'Piti' }, EMILIACARVALLO: { nombre: 'Emilia Carvallo', hija: '' }, LORENASAEZ: { nombre: 'Lorena Saez', hija: 'Emi' } };
+  assert.deepEqual(F.mesadasPendientes(md, movs).map((x) => [x.mov.id, x.hija]), [['tef|2', 'Emi']]);
+  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|3', 'tef|4', 'tef|6']);
+  // Cada una se decide sola: esta de Josefina es mesada de Piti, esta de Emilia no
+  md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: movs[5], hija: 'Piti', registrado: 1 });
+  md = F.aplicar('mesadas.json', md, { tipo: 'mesadaTransferencia', mov: movs[3], hija: '' });
+  assert.deepEqual(md.no_mesada, ['tef|4']);
+  assert.deepEqual(F.transferenciasPorAsignar(md, movs).map((m) => m.id), ['tef|3']);
+  assert.deepEqual(md.destinatarios.JOSEFINACARVALLO, { nombre: 'Josefina Carvallo', hija: 'Piti' });
 });
 
-test('Disponible de la cuenta corriente: sin las compras de Copec, menos el saldo de FAN', () => {
+test('Copec es una cuenta aparte: la transferencia a Copec no es gasto y baja la cuenta corriente', () => {
   const cs = cuentas();
   const movs = [
     { id: 'i', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-12-01', hora: '09:00', monto: 500000 },
-    { id: 'g', cuenta: 'flujo', tipo: 'gasto', comercio: 'Transferencia a Copec', fecha: '2026-12-01', hora: '10:00', monto: 80000 },
-    { id: 'ca', cuenta: 'copec', tipo: 'abono', fecha: '2026-12-01', hora: '10:00', monto: 80000 },
+    { id: 'ca', cuenta: 'copec', tipo: 'abono', comercio: 'Abono', fecha: '2026-12-01', hora: '10:00', monto: 80000 },
     { id: 'c1', cuenta: 'copec', tipo: 'compra', comercio: 'UBER EATS', fecha: '2026-12-02', hora: '13:00', monto: 30500 },
     { id: 'c2', cuenta: 'copec', tipo: 'compra', comercio: 'UBER', fecha: '2026-12-02', hora: '13:05', monto: 411 },
     { id: 'c3', cuenta: 'copec', tipo: 'devolucion', comercio: 'Anulación · UBER', fecha: '2026-12-02', hora: '13:06', monto: 411 },
     { id: 'f1', cuenta: 'fan', tipo: 'compra', comercio: 'JUMBO', fecha: '2026-12-03', hora: '18:00', monto: 7000 },
+    { id: 'cx', cuenta: 'copec', tipo: 'abono', comercio: 'Abono', fecha: '2026-11-30', hora: '10:00', monto: 5000 },
   ];
   const FL = F.flujoMes(cs, movs, '2026-12', null);
+  // Gastos: las compras con Copec y FAN; la transferencia a Copec no
   assert.equal(FL.partes.copec, 30500);
-  assert.equal(FL.disponible, 500000 - 80000 - 30500 - 7000);
-  // La compra en Copec no sale de la cuenta corriente: solo la transferencia a Copec (anotada como gasto)
+  assert.equal(FL.gastos, 30500 + 7000);
+  assert.equal(FL.aCopec, 80000);
+  assert.deepEqual(FL.lista.aCopec.map((m) => m.id), ['ca']);
+  // Cuenta corriente: baja con la transferencia a Copec, no con las compras con Copec
   assert.equal(F.disponibleCuentaCorriente(FL, { definida: true, saldo: 50000 }), 500000 - 80000 - 7000 - 50000);
   assert.equal(F.disponibleCuentaCorriente(FL, { definida: false, saldo: null }), null);
 });
