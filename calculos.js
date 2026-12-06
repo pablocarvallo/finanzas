@@ -5,7 +5,7 @@
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.11.1';
+export const VERSION = '1.12.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -350,6 +350,13 @@ export function flujoMes(cs, movs, ym, cr) {
   const gastos = FUENTES_GASTO.reduce((s, k) => s + partes[k], 0), totalIngresos = suma(ingresos);
   return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, lista: { ingresos, transferencias, tarjetas, creditos, otros } };
 }
+// Disponible de la cuenta corriente = ingresos − gastos − saldo de FAN, sin las compras de Copec: se pagan con el saldo
+// de Copec, no con la cuenta corriente. Lo que sale de la cuenta corriente hacia Copec es la transferencia a Copec, que se
+// anota como gasto (el lector no registra las transferencias a cuentas propias). Sin saldo de FAN: null.
+export function disponibleCuentaCorriente(FL, fan) {
+  if (!FL || !fan || !fan.definida) return null;
+  return FL.disponible + (FL.partes.copec || 0) - fan.saldo;
+}
 // ¿El pago de este crédito suma a los gastos del mes? Lo que se eligió («suma_gasto») o, si no, sí salvo las deudas con
 // abonos.
 export const sumaAGasto = (c) => (c && c.suma_gasto != null ? !!c.suma_gasto : !!c && c.tipo !== 'abonos');
@@ -545,8 +552,16 @@ export function estadoMesadas(md, hoy) {
 // (se eliminó su aporte), para no volver a agregarlas.
 export const claveDestinatario = (nombre) => String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
 export const esTransferencia = (m) => !!m && m.cuenta === 'flujo' && m.tipo === 'transferencia';
-// Hija del destinatario: 'Piti', 'Emi', '' (no es mesada) o null (todavía no se decide)
-export function hijaDeDestinatario(md, nombre) { const x = ((md && md.destinatarios) || {})[claveDestinatario(nombre)]; return x ? x.hija || '' : null; }
+// Solo se pregunta si es mesada por las transferencias a alguien llamado Josefina o Emilia (las hijas); las demás no son
+// mesada, sin preguntar (se puede cambiar a mano en la hoja de la transferencia).
+export const NOMBRES_MESADA = ['JOSEFINA', 'EMILIA'];
+export const puedeSerMesada = (nombre) => String(nombre || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .split(/[^A-Z0-9]+/).some((p) => NOMBRES_MESADA.includes(p));
+// Hija del destinatario: 'Piti', 'Emi', '' (no es mesada) o null (todavía no se decide: solo Josefina o Emilia)
+export function hijaDeDestinatario(md, nombre) {
+  const x = ((md && md.destinatarios) || {})[claveDestinatario(nombre)];
+  return x ? x.hija || '' : puedeSerMesada(nombre) ? null : '';
+}
 export const aporteDeMovimiento = (md, idMov) => ((md && md.aportes) || []).find((a) => a.mov === idMov) || null;
 const libres = (md, movs) => { const no = new Set((md && md.no_mesada) || []); return movs.filter((m) => esTransferencia(m) && !no.has(m.id) && !aporteDeMovimiento(md, m.id)); };
 // Transferencias a un destinatario que es de una hija y que todavía no tienen su aporte
