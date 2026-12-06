@@ -838,10 +838,11 @@ function tarjetaCuenta(id, e) {
 // Primer cuadro del Resumen: ingresos, gastos y disponible del mes. Ingresos a mano; gastos = FAN + Copec +
 // transferencias + gastos anotados (Master y LiderBCI no cuentan). Al tocar ingresos o gastos se abre el detalle.
 // Un solo botón, «Nuevo registro», anota un ingreso o un gasto: el tipo se elige en la hoja.
-// Bajo la cifra, «Disponible cuenta corriente» = ingresos − gastos − saldo de FAN (del tamaño de «Ingresos» y «Gastos»).
+// Bajo la cifra, «Disponible cuenta corriente» = ingresos − gastos − saldo de FAN, sin las compras de Copec (se pagan con
+// el saldo de Copec; la transferencia a Copec se anota como gasto), del tamaño de «Ingresos» y «Gastos».
 function tarjetaFlujo(FL, fan) {
   const ver = 'data-a="hoja" data-h="flujo"';
-  const cc = fan && fan.definida ? F.pesos(FL.disponible - fan.saldo) : 'falta el saldo de FAN';
+  const disp = F.disponibleCuentaCorriente(FL, fan), cc = disp != null ? F.pesos(disp) : 'falta el saldo de FAN';
   return `<section class="d-heroe c-flujo"><span class="d-etiqueta">Disponible en ${F.nombreMes(FL.ym)}</span>` +
     `<span class="d-cifra-grande${Math.abs(FL.disponible) >= 1e8 ? ' c-cifra-chica' : ''}">${F.pesos(FL.disponible)}</span>` +
     `<p class="c-flujo-cc">Disponible cuenta corriente: <b>${cc}</b></p>` +
@@ -1004,7 +1005,7 @@ function vistaMesadas() {
   html += '<div class="c-dos">' + M.personas.map((p) => `<article class="d-vidrio c-hija"><span class="c-cuenta-etq">${p} · en total</span><div class="c-cuenta-cifra">${F.pesos(M.por[p].total)}</div><div class="c-cuenta-det">${M.por[p].n} ${F.plural(M.por[p].n, 'aporte', 'aportes')}</div></article>`).join('') + '</div>';
   html += `<p class="c-texto">Total entregado a las dos: <b>${F.pesos(M.total)}</b>.</p>`;
   html += '<div class="c-acciones"><button class="d-boton" data-a="hoja" data-h="aporte">Anotar aporte</button></div>';
-  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Anota aquí lo que no pagues por transferencia. Las mesadas no se suman otra vez a los gastos: las transferencias ya cuentan.</p>`;
+  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Solo se pregunta por las transferencias a Josefina o Emilia; las demás quedan como «no es mesada» sin preguntar. Anota aquí lo que no pagues por transferencia. Las mesadas no se suman otra vez a los gastos: las transferencias ya cuentan.</p>`;
   const porAsignar = F.transferenciasPorAsignar(D.mesadas, D.movs);
   if (porAsignar.length) html += seccion('Transferencias por asignar') + '<p class="c-nota" style="margin:-2px 20px 10px">Toca una para decir si es mesada de ' + M.personas.join(' o de ') + '. Se recuerda para las próximas transferencias a esa persona.</p>' +
     '<ul class="d-lista d-vidrio">' + porAsignar.slice(0, 6).map((m) => filaMov(m, { h, sinTipo: true })).join('') + '</ul>' +
