@@ -6,16 +6,20 @@ Mis créditos.
 
 ## Pestañas
 
-- **Resumen**: arriba, ingresos, gastos y disponible del mes, con «Disponible cuenta corriente» bajo la cifra (ver
-  «Reglas») y el botón «Nuevo registro» para anotar un ingreso o un gasto (el tipo se elige al anotarlo; al tocar ingresos o gastos se abre el detalle del mes, con los meses anteriores,
-  y al final del detalle **Borrar gastos hasta una fecha**); después, las cuatro cuentas con su
-  total, avisos, mesadas y créditos, y los últimos movimientos. Desde ahí se abren Mesadas y Mis créditos.
-- **Cuentas**: FAN, Master, LiderBCI y Copec con su saldo, utilizado o total del periodo y movimientos. Master se lleva
-  como el estado de cuenta del banco (ver «Master» más abajo): después del cuadro principal van «Por pagar», el resumen
-  de la facturación en curso y los movimientos de cada facturación, los estados de cuenta cerrados y, al final, las
-  compras en cuotas. LiderBCI: al tocar «Puntos» en el recuadro se abre su
-  detalle, con canjes y ajustes. Se anotan movimientos a mano y se ajusta el punto de partida. En FAN, Master y Copec,
-  **Pegar aviso** (ver «Reglas»). En FAN y Copec, al final de sus movimientos, **Borrar hasta una fecha** (ver «Reglas»).
+Resumen, Cuentas, Créditos, Pagos y Ajustes (la barra de abajo, desde la 1.14.0).
+
+- **Resumen**: arriba, el **disponible** en las dos cuentas del Banco de Chile, FAN + BCH, con el saldo de cada una (al
+  tocarlo se abre la cuenta) y el botón **Añadir movimiento** (abre en BCH; se elige la cuenta y el tipo). Después, las
+  cuentas: en la primera fila las tres bancarias con su saldo (FAN, BCH y Copec) y en la segunda las deudas de las
+  tarjetas (LiderBCI: por pagar en el periodo; Master: lo que suma la facturación en curso). Luego avisos (si hay),
+  Mesadas y los últimos movimientos de todas las cuentas (los anteriores al saldo de partida de su cuenta van marcados).
+  Desde ahí se abre Mesadas.
+- **Cuentas**: FAN, BCH, Copec, LiderBCI y Master con su saldo, utilizado o total del periodo y movimientos. Master se
+  lleva como el estado de cuenta del banco (ver «Master» más abajo): después del cuadro principal van «Por pagar», el
+  resumen de la facturación en curso y los movimientos de cada facturación, los estados de cuenta cerrados y, al final,
+  las compras en cuotas. LiderBCI: al tocar «Puntos» en el recuadro se abre su detalle, con canjes y ajustes. Se anotan
+  movimientos a mano y se ajusta el punto de partida. En FAN, BCH, Master y Copec, **Pegar aviso** (ver «Reglas»). En
+  FAN, BCH y Copec, al final de sus movimientos, **Borrar hasta una fecha** (ver «Reglas»).
 - **Pagos**: pagos del mes en dos secciones, mes nuevo e historial.
 - **Mesadas**: aportes a Piti y Emi con su asunto, totales por hija y del mes, historial. Las transferencias a ellas se
   preguntan una por una: cada transferencia a alguien llamado Josefina o Emilia aparece en «Transferencias por asignar»
@@ -23,10 +27,10 @@ Mis créditos.
   1.13.0; no se recuerda nada para la persona). Las transferencias a cualquier otra persona quedan como «no es mesada»
   sin preguntar (desde la 1.12.0). Al final del historial, **Borrar
   aportes hasta una fecha**.
-- **Mis créditos**: consumo, hipotecario (UF) y deudas con abonos; pagos de cuota, abonos, saldo y término estimado.
-  Al tocar un crédito se abre su página a pantalla completa (sin la barra de pestañas): saldo, anillo con las cuotas
-  pagadas (o la parte abonada), barra de la deuda pagada, detalle, pagos o abonos registrados y sus botones. «‹ Mis
-  créditos» o deslizar desde el borde izquierdo vuelve a la lista.
+- **Créditos** (Mis créditos): consumo, hipotecario (UF) y deudas con abonos; pagos de cuota, abonos, saldo y término
+  estimado. Al tocar un crédito se abre su página a pantalla completa (sin la barra de pestañas): saldo, anillo con las
+  cuotas pagadas (o la parte abonada), barra de la deuda pagada, detalle, pagos o abonos registrados y sus botones.
+  «‹ Créditos» o deslizar desde el borde izquierdo vuelve a la lista.
 - **Ajustes**: conexión, traer datos de las apps antiguas, apariencia (skin Vidrio o Tinta electrónica, tema y vidrio) y
   datos: copiar respaldo y **borrar meses anteriores** (ver «Reglas»).
 
@@ -36,19 +40,21 @@ Gastos médicos queda fuera de Finanzas: es una app independiente (pablocarvallo
 
 En el repositorio privado pablocarvallo/datos, a través de domesticas-api con la llave de cada iPhone:
 
-- `cuentas.json`: punto de partida de cada cuenta (`saldo_inicial` de FAN y Copec con fecha y hora, `periodo_desde` y
-  `puntos_movimientos` de LiderBCI, la terminación de la cuenta FAN) y, en Master, `cupo`, `inicio`, `deuda_inicial`,
+- `cuentas.json`: punto de partida de cada cuenta (`saldo_inicial` de FAN, BCH y Copec con fecha y hora, `periodo_desde` y
+  `puntos_movimientos` de LiderBCI, la `terminacion` del número de FAN, BCH y Copec Pay, con la que el lector de avisos
+  sabe de qué cuenta sale o a cuál entra cada movimiento) y, en Master, `cupo`, `inicio`, `deuda_inicial`,
   `facturaciones` (las cerradas, con lo que informa el banco), `cuotas` (compras en cuotas anteriores al inicio) y
   `proximo_cierre`.
 - `movimientos/AAAA-MM.json`: los movimientos del mes. Los avisos del banco y de Copec llegan solos (tarea «Leer avisos»);
-  la app agrega los anotados a mano. Los de `cuenta: "flujo"` no son de ninguna cuenta: ingresos y gastos anotados a mano
-  y las transferencias de fondos del Banco de Chile, que llegan por aviso (`tef|<ID>`). Un movimiento de aviso tiene el id del lector (`fan|…`, `master|…`, `copec|…`), así
-  el mismo movimiento traído de un respaldo antiguo no se repite.
+  la app agrega los anotados a mano. Todo movimiento es de una cuenta. Un movimiento de aviso tiene el id del lector
+  (`fan|…`, `bch|…`, `master|…`, `copec|…`, `tef|…`), así el mismo movimiento traído de un respaldo antiguo no se repite.
+  Los de `cuenta: "flujo"` de las versiones anteriores (ingresos y gastos anotados a mano y transferencias) se pasaron a
+  BCH el 6 dic 2026; si queda alguno, la app lo lee como de BCH (`normalizar`).
 - `pagos.json`: secciones con sus pagos, título del mes e historial.
 - `mesadas.json`: aportes `{ id, hija, monto, asunto, fecha, registrado }`.
 - `creditos.json`: créditos con sus pagos de cuota y abonos (mismos campos de la app Mis créditos, en minúsculas con «_»).
-  `suma_gasto`: si sus pagos suman a los gastos del mes (sin el campo: sí, salvo las deudas con abonos). Cada pago de
-  cuota guarda `{ fecha, monto }`, con el monto en pesos.
+  `paga_bch`: si sus pagos salen de BCH (antes `suma_gasto`; sin ninguno de los dos: sí, salvo las deudas con abonos).
+  Cada pago de cuota guarda `{ fecha, monto }`, con el monto en pesos.
 
 Cada registro es un cambio (`calculos.js` → `aplicar`) que se ve al tiro y espera en el iPhone hasta guardarse; si otro
 dispositivo o la tarea de avisos guardó antes, la app vuelve a leer y aplica de nuevo.
@@ -57,26 +63,29 @@ dispositivo o la tarea de avisos guardó antes, la app vuelve a leer y aplica de
 
 Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
 
-- FAN y Copec: saldo ajustado + entradas − salidas desde ese momento. FAN sigue una sola cuenta (su terminación).
+- FAN, BCH y Copec: saldo ajustado + entradas − salidas desde ese momento. FAN y BCH siguen una sola cuenta cada una
+  (su terminación).
+- **Disponible** (`disponible`) = saldo de FAN + saldo de BCH (Copec va aparte). Desde la 1.14.0 no hay «Ingresos y
+  gastos del mes» ni «Disponible cuenta corriente»: la cuenta corriente es BCH, con su propio saldo.
+- **BCH** (la cuenta corriente, 00-165-02885-08) parte del saldo anotado a mano (71.723 el 6 dic 2026, 22:50). Llegan solos
+  por aviso: las transferencias a otras personas (`transferencia`), los traspasos a cuentas propias (`traspaso`: «entre
+  tus cuentas» a FAN, o a Copec Pay, Mercado Pago, BancoEstado o Prex; si el destino es FAN o Copec, entra allá con el
+  mismo aviso como depósito o abono), los pagos de tarjeta (`pago_tarjeta`; el de Master es además `pago` en Master),
+  los pagos de cuentas por Servipag (`pago_cuenta`) y las transferencias de otras personas a BCH (`recibida`). La
+  cuenta de cada movimiento sale del número de cuenta del aviso; si no lo trae, BCH. Se anotan a mano los ingresos (el
+  sueldo), los gastos sin aviso y las transferencias sin aviso. Un traspaso o una transferencia recibida que ya estaba
+  anotado a mano (mismo día, monto y cuenta) no se repite.
+- Cuotas de créditos: al registrar el pago de cuota (o el abono) de un crédito que se paga desde BCH (`paga_bch`:
+  Hipotecario, SCO y BCH), se anota también en BCH un movimiento `credito` (id `bch|credito|<crédito>|p<n>`) por el monto
+  en pesos; «Quitar el último pago» lo quita de los dos lados. Los que se pagan por transferencia (Flor batería, Polla,
+  Ventanas) no: la transferencia ya sale de BCH con su aviso.
+- Pago de Master anotado a mano: se anota también su salida de BCH (`pago_tarjeta`, id `bch|<id del pago>`), que se
+  corrige y se elimina con el pago. Si después llega el comprobante del banco, ni el pago ni la salida se repiten.
 - Master: ver la sección «Master».
 - LiderBCI: compras − abonos y devoluciones del periodo; puntos 6 % Lider, 0 % Jumbo, Unimarc, Tottus, Santa Isabel, El 9
   y Don Salva, 1 % el resto; «Cerrar periodo» guarda los puntos.
 - Pagos: avisa los pendientes de inicio de mes desde el día 5 y los de mitad de mes desde el 20.
 - Mesadas: lo entregado en el mes se ve en el Resumen.
-- Ingresos y gastos del mes (`flujoMes`): ingresos = los anotados a mano; gastos = lo que salió de FAN (de su cuenta) y
-  de Copec, menos las devoluciones, + las transferencias a otras personas + los pagos de tarjeta + los gastos anotados a
-  mano + los pagos de cuota (y abonos) de Mis créditos con `suma_gasto` (Hipotecario, SCO y BCH; Flor batería y Polla
-  no, porque se pagan por transferencia), por el monto en pesos anotado al registrar el pago (si falta, la cuota en
-  pesos; en UF, 0). Las compras con Master y LiderBCI no cuentan (tarjetas de crédito): cuenta el pago de Master, que llega con el
-  comprobante de pago del banco y queda como `pago` de Master (baja el utilizado y lo que falta por pagar); el pago en
-  dólares, que Master no lleva, llega como gasto con `tarjeta`. Tampoco cuentan los depósitos en FAN, los abonos a
-  Copec ni las transferencias a cuentas propias (el lector no las registra). Disponible = ingresos − gastos. Las Mesadas no se suman aparte: se pagan por
-  transferencia, que ya cuenta como gasto.
-- Copec es una cuenta aparte, con saldo propio (desde la 1.13.0): la transferencia a Copec se anota como abono en Copec
-  (el lector no registra las transferencias a cuentas propias) y no es gasto; los gastos son las compras con Copec. En el
-  detalle del mes se ve cuánto se transfirió a Copec (`aCopec`).
-- Disponible cuenta corriente (`disponibleCuentaCorriente`) = ingresos − gastos − saldo de FAN + compras con Copec −
-  transferencias a Copec del mes: la transferencia a Copec baja la cuenta corriente y las compras con Copec no.
 - Mesadas por transferencia: en `mesadas.json`, `destinatarios` ({ CLAVE: { nombre, hija } }, hija '' si no es mesada)
   dice de quién es cada destinatario (si el nombre tiene Josefina o Emilia, `puedeSerMesada`, no se usa: se pregunta
   por cada transferencia; sin asignar, no es mesada); el aporte de una transferencia lleva `origen: "transferencia"` y `mov` (id del
@@ -85,24 +94,22 @@ Las de las apps antiguas (pruebas en `pruebas/calculos.test.js`):
 - Mis créditos: saldo = valor presente de las cuotas que faltan + ajuste, redondeado a $10.000 (total de consumo a
   $100.000); hipotecario en UF, fuera del total; deudas con abonos = pendiente − abonos.
 - Borrar meses anteriores (`planBorrarMeses`, Ajustes → Datos): se elige hasta qué mes borrar y se eliminan, por id, los
-  movimientos anteriores al día 1 del mes siguiente que ya no cambian lo que se ve hoy. FAN, Copec y la cuenta «flujo»:
-  todos; si el saldo de partida de FAN o Copec era anterior, pasa a ese día 1 con el saldo que tenía la cuenta (el saldo
-  de hoy no cambia). LiderBCI: los anteriores al periodo abierto. Master: los anteriores a su inicio y los de las
+  movimientos anteriores al día 1 del mes siguiente que ya no cambian lo que se ve hoy. FAN, BCH y Copec: todos; si el
+  saldo de partida era anterior, pasa a ese día 1 con el saldo que tenía la cuenta (el saldo de hoy no cambia). LiderBCI: los anteriores al periodo abierto. Master: los anteriores a su inicio y los de las
   facturaciones cerradas que terminaron antes de ese día, que quedan con `movimientos_borrados` (solo el monto facturado,
   sin detalle ni diferencia, y no se pueden reabrir); se quedan los que cuentan en el cupo utilizado, los de facturaciones
   que no han cerrado y las compras en cuotas con cuotas en una facturación posterior. La app lee la lista de meses de
   GitHub (`GET /api/datos?carpeta=movimientos`), así también se borran meses que el iPhone no tenía cargados. Pagos del
   mes, Mesadas (también los aportes que vinieron de transferencias) y Mis créditos no se tocan.
-- Borrar hasta una fecha (`planBorrarHasta`): en FAN, Copec, Mesadas y Gastos se elige un día y se borran, por id, los
-  registros de ese día y de los anteriores. FAN y Copec: todos sus movimientos (en FAN, también los de otra
+- Borrar hasta una fecha (`planBorrarHasta`): en FAN, BCH, Copec y Mesadas se elige un día y se borran, por id, los
+  registros de ese día y de los anteriores. FAN, BCH y Copec: todos sus movimientos (en FAN y BCH, también los de otra
   terminación); si el saldo de partida era anterior, pasa al día siguiente (00:00) con el saldo que tenía la cuenta, así
-  el saldo de hoy no cambia, y por eso se puede elegir hasta ayer. Gastos: los de la cuenta «flujo» que son gasto
-  (anotados a mano y pagos de tarjeta que llegan como gasto) y las transferencias; los ingresos se quedan, y también
-  los aportes de Mesadas que vinieron de esas transferencias. Mesadas: los aportes (`borrarAportes`); si un aporte vino
-  de una transferencia, la transferencia pasa a `no_mesada` para que no se vuelva a anotar. Como «Borrar meses
+  el saldo de hoy no cambia, y por eso se puede elegir hasta ayer. Los aportes de Mesadas que vinieron de
+  transferencias se quedan. Mesadas: los aportes (`borrarAportes`); si un aporte vino de una transferencia, la
+  transferencia pasa a `no_mesada` para que no se vuelva a anotar. Como «Borrar meses
   anteriores», revisa los meses guardados en GitHub, también los que el iPhone no tenía cargados.
 
-- Pegar aviso (FAN, Master y Copec, desde la versión 1.11.0): para un correo de aviso que no llegó solo. La app no lee
+- Pegar aviso (FAN, BCH, Master y Copec, desde la versión 1.11.0; BCH desde la 1.14.0): para un correo de aviso que no llegó solo. La app no lee
   el texto: lo envía a `POST /api/aviso` de domesticas-api con la llave del iPhone (`{ fuente, asunto: '', texto }`),
   igual que Atajos, y la tarea «Leer avisos» lo convierte en movimiento con el lector único, con el mismo id que si
   hubiera llegado el correo. `fuenteAviso` decide la fuente por el texto (primero Banco de Chile, después Copec Pay; si

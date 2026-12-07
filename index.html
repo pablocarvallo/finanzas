@@ -256,10 +256,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .d-heroe .c-pie-boton svg { opacity: .8; }
 .d-heroe .c-pie-boton:active { opacity: .6; }
 .d-heroe .c-pie-boton:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 6px; }
-/* Ingresos y gastos del mes (primer cuadro del Resumen) */
+/* Disponible en FAN + BCH (primer cuadro del Resumen) */
 .c-flujo .d-pie { gap: var(--space-6); }
-.c-flujo-cc { position: relative; z-index: 1; margin: var(--space-1) 0 0; font: 400 15px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
-.c-flujo-cc b { font-weight: 600; white-space: nowrap; }
 .c-flujo-botones { position: relative; z-index: 1; display: flex; gap: 10px; margin-top: var(--space-4); }
 .c-flujo-boton { flex: 1 1 0; appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 40px; padding: 0 14px; border-radius: var(--radius-capsula); font: 600 15px/20px var(--font-sans); color: inherit;
@@ -291,6 +289,18 @@ button { -webkit-tap-highlight-color: transparent; }
 
 /* Tarjetas de ciclo (Hoy) */
 .c-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 16px; }
+.c-rejilla + .c-rejilla { margin-top: 12px; }
+/* Resumen: fila de tres (FAN, BCH y Copec), más compacta, y fila de las deudas (LiderBCI y Master) */
+.c-rejilla--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.c-rejilla--3 .c-cuenta { padding: 12px 11px; min-height: 120px; }
+.c-rejilla--3 .c-cuenta-cab { gap: 6px; margin-bottom: 6px; }
+.c-rejilla--3 .c-cuenta-ico { width: 24px; height: 24px; border-radius: 8px; }
+.c-rejilla--3 .c-cuenta-tipo { display: none; }
+.c-rejilla--3 .c-cuenta-cifra { font-size: 18px; line-height: 22px; }
+.c-rejilla--3 .c-cuenta-cifra--vacia { font-size: 14px; }
+.c-cuenta-cifra--larga { font-size: 19px; }
+.c-rejilla--3 .c-cuenta-cifra--larga { font-size: 15px; }
+.c-rejilla--3 .c-cuenta-det { font-size: 11px; line-height: 14px; }
 .c-ciclo { appearance: none; border: 0; text-align: left; cursor: pointer; padding: 14px; display: flex; flex-direction: column; gap: 10px; color: var(--tinta); }
 .c-ciclo:active { transform: scale(.98); }
 .c-ciclo .c-arriba { display: flex; justify-content: space-between; align-items: flex-start; color: var(--acento); }
@@ -645,14 +655,15 @@ const I = {
   billete: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
   pegar: '<rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10.5h6M9 14h6M9 17.5h3.5"/>',
   papelera: '<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/>',
+  banco: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5.5 10.5v7M9.8 10.5v7M14.2 10.5v7M18.5 10.5v7"/><path d="M3.5 20h17"/>',
 };
 const ico = (n, t = 24, g = 2) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
-const ICONO_CUENTA = { fan: 'cuentas', master: 'tarjeta', liderbci: 'bolsa', copec: 'bus', flujo: 'billete' };
-const NOMBRE = { fan: 'FAN', master: 'Master', liderbci: 'LiderBCI', copec: 'Copec', flujo: 'Ingresos y gastos' };
-// Movimientos que no son de ninguna cuenta (cuenta «flujo»): su icono va por tipo
-const ICONO_FLUJO = { ingreso: 'entra', gasto: 'billete', transferencia: 'envia' };
-const iconoMov = (m) => (m.cuenta === 'flujo' ? ICONO_FLUJO[m.tipo] || 'billete' : ICONO_CUENTA[m.cuenta]);
-const SUBTIPO = { fan: 'Cuenta corriente', master: 'Tarjeta de crédito', liderbci: 'Tarjeta de crédito', copec: 'Cuenta Copec Pay' };
+const ICONO_CUENTA = { fan: 'cuentas', bch: 'banco', master: 'tarjeta', liderbci: 'bolsa', copec: 'bus' };
+const NOMBRE = { fan: 'FAN', bch: 'BCH', master: 'Master', liderbci: 'LiderBCI', copec: 'Copec' };
+// En la lista de una cuenta, el icono va por tipo: lo que entra, transferencias y traspasos, pagos de tarjeta, cuentas y créditos
+const ICONO_TIPO = { transferencia: 'envia', traspaso: 'envia', pago_tarjeta: 'tarjeta', pago_cuenta: 'doc', credito: 'moneda', gasto: 'billete' };
+const iconoMov = (m) => (F.signo(m) > 0 ? 'entra' : ICONO_TIPO[m.tipo] || ICONO_CUENTA[m.cuenta] || 'billete');
+const SUBTIPO = { fan: 'Cuenta vista', bch: 'Cuenta corriente', master: 'Tarjeta de crédito', liderbci: 'Tarjeta de crédito', copec: 'Cuenta Copec Pay' };
 
 /* ---------- Estado ---------- */
 let llave = leerLS(CL.llave, null);
@@ -664,7 +675,6 @@ let sync = leerLS(CL.sync, { at: 0 });
 let ui = Object.assign({ tab: 'resumen', cuenta: 'fan', hija: '' }, leerLS(CL.ui, {}));
 if (ui.tab === 'mas') ui.tab = 'ajustes';
 let extra = leerLS(CL.extra, []);           // meses anteriores que se pidió ver
-let flujoYm = null;                         // mes que se mira en la hoja «Ingresos y gastos» (null: el actual)
 let hoja = null;
 
 const hoy = () => F.diaDe(new Date());
@@ -684,12 +694,13 @@ function mesesNecesarios() {
   return out;
 }
 function archivos() { return BASE.concat(mesesNecesarios().map(F.archivoMes)).concat(cola.map((p) => p.archivo)).filter((a, i, l) => l.indexOf(a) === i); }
+// Los movimientos de la cuenta «flujo» de las versiones anteriores se leen como de BCH (F.normalizar), con el mismo id
 function datos() {
   const cuentas = vista('cuentas.json'), pagos = vista('pagos.json'), h = hoy();
-  const movs = mesesNecesarios().flatMap((ym) => vista(F.archivoMes(ym)));
+  const movs = F.normalizar(mesesNecesarios().flatMap((ym) => vista(F.archivoMes(ym))));
   const E = F.estadoCuentas(cuentas, movs, h), P = F.estadoPagos(pagos);
   const mesadas = vista('mesadas.json'), creditos = vista('creditos.json');
-  return { cuentas, pagos, movs, E, P, h, mesadas, creditos, M: F.estadoMesadas(mesadas, h), CR: F.estadoCreditos(creditos, h), FL: F.flujoMes(cuentas, movs, h.slice(0, 7), creditos) };
+  return { cuentas, pagos, movs, E, P, h, mesadas, creditos, M: F.estadoMesadas(mesadas, h), CR: F.estadoCreditos(creditos, h), DISP: F.disponible(E) };
 }
 
 /* ---------- Guardado en GitHub a través de domesticas-api ---------- */
@@ -795,14 +806,14 @@ const seccion = (t, enlace) => `<div class="d-seccion"><h2>${t}</h2>${enlace || 
 function filaMov(m, opts = {}) {
   const det = [];
   det.push(cuando(m.fecha, opts.h || hoy()) + (m.hora ? ', ' + m.hora : ''));
-  if (opts.conCuenta && m.cuenta !== 'flujo') det.push(NOMBRE[m.cuenta]);
+  if (opts.conCuenta) det.push(NOMBRE[m.cuenta]);
   const tj = F.tarjetaDe(m, opts.master);
   if (tj === 'Adicional' || (tj && opts.master)) det.push(tj);
   if (m.cuenta === 'master' && F.esCuotas(m)) det.push((m.cuotas || 1) + ' cuotas');
   if (m.tipo !== 'compra' && m.comercio !== F.NOMBRE_TIPO[m.tipo] && !opts.sinTipo) det.push(m.cuenta === 'master' && m.tipo === 'devolucion' ? 'Abono' : F.NOMBRE_TIPO[m.tipo]);
   if (m.tipo === 'transferencia' && m.mensaje) det.push('«' + m.mensaje + '»');
   if (m.origen === 'aviso') det.push('aviso');
-  return fila({ icono: m.cuenta === 'flujo' ? (m.tarjeta ? 'tarjeta' : iconoMov(m)) : opts.conCuenta ? ICONO_CUENTA[m.cuenta] : F.signo(m) > 0 ? 'entra' : ICONO_CUENTA[m.cuenta], titulo: esc(m.comercio || F.NOMBRE_TIPO[m.tipo]), sub: esc(det.join(' · ')) + (opts.antes ? ' · antes del saldo' : ''),
+  return fila({ icono: opts.conCuenta ? ICONO_CUENTA[m.cuenta] : iconoMov(m), titulo: esc(m.comercio || F.NOMBRE_TIPO[m.tipo]), sub: esc(det.join(' · ')) + (opts.antes ? ' · antes del saldo' : ''),
     valor: opts.comoGasto ? '−' + F.pesos(m.monto) : `<span class="${F.signo(m) > 0 ? 'd-valor--positivo' : ''}">${montoTxt(m)}</span>`, a: 'hoja', attrs: `data-h="mov" data-id="${esc(m.id)}"` + (opts.volver ? ` data-volver="${opts.volver}"` : ''), cls: opts.antes ? 'c-antes' : '' });
 }
 function estadoSync() {
@@ -819,53 +830,57 @@ function listaAvisos(xs) {
 }
 
 /* ---------- Resumen ---------- */
+// Recuadro de una cuenta. FAN, BCH y Copec: saldo y el último movimiento. LiderBCI: lo que se debe en el periodo. Master:
+// lo que suma la facturación en curso (lo que se debe hasta el cierre). En la fila de tres (FAN, BCH y Copec), más
+// compacto.
 function tarjetaCuenta(id, e) {
   let etiqueta, cifra, detalle, barra = '';
   if (id === 'master') {
-    etiqueta = 'Disponible'; cifra = e.disponible != null ? F.pesos(e.disponible) : 'Sin definir';
-    if (e.cupo && e.utilizado != null) barra = `<div class="c-barra-cupo"><i style="width:${Math.round(Math.max(0, Math.min(1, e.utilizado / e.cupo)) * 100)}%"></i></div>`;
-    detalle = !e.inicio ? 'Empieza con el estado de cuenta' : e.porPagar.falta > 0 ? 'Pagar ' + F.pesos(e.porPagar.falta) + ' al ' + F.fechaCorta(e.porPagar.pagar_hasta) : 'Utilizado ' + F.pesos(e.utilizado);
+    etiqueta = e.inicio ? 'En curso' : 'Utilizado';
+    cifra = e.inicio ? F.pesos(e.extracto.total) : e.utilizado != null ? F.pesos(e.utilizado) : 'Sin definir';
+    detalle = !e.inicio ? 'Empieza con el estado de cuenta' : e.porPagar.falta > 0 ? 'Pagar ' + F.pesos(e.porPagar.falta) + ' al ' + F.fechaCorta(e.porPagar.pagar_hasta) : 'Cierra el ' + F.fechaCorta(e.enCurso.hasta);
   } else if (id === 'liderbci') {
     etiqueta = 'Por pagar'; cifra = F.pesos(e.total); detalle = F.miles(e.puntos) + ' puntos';
   } else {
     etiqueta = 'Saldo'; cifra = e.definida ? F.pesos(e.saldo) : 'Sin definir';
     const ult = e.propios.slice().sort((a, b) => (F.momento(a) < F.momento(b) ? 1 : -1))[0];
-    detalle = ult ? cuando(ult.fecha, hoy()) + ' · ' + (ult.comercio || F.NOMBRE_TIPO[ult.tipo]) : e.definida ? 'Sin movimientos' : 'Trae el respaldo de ' + NOMBRE[id];
+    detalle = ult ? cuando(ult.fecha, hoy()) + ' · ' + (ult.comercio || F.NOMBRE_TIPO[ult.tipo]) : e.definida ? 'Sin movimientos' : 'Ajusta el saldo';
   }
+  const larga = cifra.length > 10 ? ' c-cuenta-cifra--larga' : '';
   return `<button class="d-vidrio c-cuenta" data-a="ir" data-ir="${id}"><div class="c-cuenta-cab"><span class="c-cuenta-ico">${ico(ICONO_CUENTA[id], 16)}</span><div><div class="c-cuenta-nombre">${NOMBRE[id]}</div><div class="c-cuenta-tipo">${SUBTIPO[id]}</div></div></div>` +
-    `<div class="c-cuenta-etq">${etiqueta}</div><div class="c-cuenta-cifra${e.definida === false ? ' c-cuenta-cifra--vacia' : ''}${(id === 'fan' || id === 'copec') && e.saldo < 0 ? ' c-peligro' : ''}">${cifra}</div>${barra}<div class="c-cuenta-det">${esc(detalle)}</div></button>`;
+    `<div class="c-cuenta-etq">${etiqueta}</div><div class="c-cuenta-cifra${larga}${e.definida === false ? ' c-cuenta-cifra--vacia' : ''}${F.VISTAS.includes(id) && e.saldo < 0 ? ' c-peligro' : ''}">${cifra}</div>${barra}<div class="c-cuenta-det">${esc(detalle)}</div></button>`;
 }
-// Primer cuadro del Resumen: ingresos, gastos y disponible del mes. Ingresos a mano; gastos = FAN + Copec +
-// transferencias + gastos anotados (Master y LiderBCI no cuentan). Al tocar ingresos o gastos se abre el detalle.
-// Un solo botón, «Nuevo registro», anota un ingreso o un gasto: el tipo se elige en la hoja.
-// Bajo la cifra, «Disponible cuenta corriente» = ingresos − gastos − saldo de FAN, con Copec como cuenta aparte: la
-// transferencia a Copec (abono) la baja y las compras con Copec no (F.disponibleCuentaCorriente). Del tamaño de «Ingresos»
-// y «Gastos».
-function tarjetaFlujo(FL, fan) {
-  const ver = 'data-a="hoja" data-h="flujo"';
-  const disp = F.disponibleCuentaCorriente(FL, fan), cc = disp != null ? F.pesos(disp) : 'falta el saldo de FAN';
-  return `<section class="d-heroe c-flujo"><span class="d-etiqueta">Disponible en ${F.nombreMes(FL.ym)}</span>` +
-    `<span class="d-cifra-grande${Math.abs(FL.disponible) >= 1e8 ? ' c-cifra-chica' : ''}">${F.pesos(FL.disponible)}</span>` +
-    `<p class="c-flujo-cc">Disponible cuenta corriente: <b>${cc}</b></p>` +
-    `<div class="d-pie"><button class="c-pie-boton" ${ver} aria-label="Ingresos del mes: ${F.pesos(FL.ingresos)}. Ver detalle">Ingresos<b>${F.pesos(FL.ingresos)}${ico('chev', 15, 2.6)}</b></button>` +
-    `<button class="c-pie-boton" ${ver} aria-label="Gastos del mes: ${F.pesos(FL.gastos)}. Ver detalle">Gastos<b>${F.pesos(FL.gastos)}${ico('chev', 15, 2.6)}</b></button></div>` +
-    `<div class="c-flujo-botones"><button class="c-flujo-boton" data-a="anotar-flujo">${ico('mas', 16, 2.6)}Nuevo registro</button></div></section>`;
+// Primer cuadro del Resumen: el disponible en las dos cuentas del Banco de Chile (FAN + BCH, F.disponible), con el
+// saldo de cada una (al tocarlo se abre la cuenta) y el botón «Añadir movimiento».
+function tarjetaDisponible(DISP) {
+  const parte = (id, v) => `<button class="c-pie-boton" data-a="ir" data-ir="${id}" aria-label="${NOMBRE[id]}: ${v != null ? F.pesos(v) : 'sin saldo'}. Ver la cuenta">${NOMBRE[id]}<b>${v != null ? F.pesos(v) : 'Sin saldo'}${ico('chev', 15, 2.6)}</b></button>`;
+  return `<section class="d-heroe c-flujo"><span class="d-etiqueta">Disponible</span>` +
+    `<span class="d-cifra-grande${!DISP.definida ? ' c-cifra-texto' : Math.abs(DISP.total) >= 1e8 ? ' c-cifra-chica' : ''}${DISP.total < 0 ? ' c-peligro' : ''}">${DISP.definida ? F.pesos(DISP.total) : 'Sin definir'}</span>` +
+    `<div class="d-pie">${parte('bch', DISP.bch)}${parte('fan', DISP.fan)}</div>` +
+    `<div class="c-flujo-botones"><button class="c-flujo-boton" data-a="anotar-mov">${ico('mas', 16, 2.6)}Añadir movimiento</button></div></section>`;
+}
+// Los últimos movimientos de todas las cuentas (en FAN y BCH, solo los de su terminación)
+function ultimosMovimientos(E, n) {
+  return F.ORDEN.flatMap((id) => E[id].propios).sort((a, b) => (F.momento(a) < F.momento(b) ? 1 : F.momento(a) > F.momento(b) ? -1 : String(a.id) < String(b.id) ? 1 : -1)).slice(0, n);
 }
 function vistaResumen() {
   const D = datos(), { E, h } = D, ym = h.slice(0, 7);
   const todos = F.avisos(E, D.P, h);
   const urgentes = todos.filter((x) => x.tono !== 'info'), info = todos.filter((x) => x.tono === 'info');
-  // Arriba, ingresos, gastos y disponible del mes; después, los totales de las cuatro cuentas
-  let html = tarjetaFlujo(D.FL, E.fan);
-  html += seccion('Cuentas', '<a href="#" data-a="tab" data-t="cuentas">Detalle</a>') + '<div class="c-rejilla">' + F.ORDEN.map((id) => tarjetaCuenta(id, E[id])).join('') + '</div>';
+  // Arriba, el disponible en FAN + BCH; después, las cuentas: las tres bancarias con su saldo y, abajo, las deudas de las
+  // dos tarjetas
+  let html = tarjetaDisponible(D.DISP);
+  html += seccion('Cuentas', '<a href="#" data-a="tab" data-t="cuentas">Detalle</a>') +
+    '<div class="c-rejilla c-rejilla--3">' + F.VISTAS.map((id) => tarjetaCuenta(id, E[id])).join('') + '</div>' +
+    '<div class="c-rejilla c-rejilla--deudas">' + ['liderbci', 'master'].map((id) => tarjetaCuenta(id, E[id])).join('') + '</div>';
   if (urgentes.length) html += seccion('Avisos') + listaAvisos(urgentes);
-  const T = D.CR.total;
-  html += seccion('Mesadas y créditos') + '<ul class="d-lista d-vidrio">' +
-    fila({ icono: 'alcancia', titulo: 'Mesadas', sub: D.M.personas.map((p) => p + ' ' + F.pesos(D.M.por[p].mes)).join(' · ') + ' en ' + F.nombreMes(ym), valor: F.pesos(D.M.mes), a: 'tab', attrs: 'data-t="mesadas"', chev: true }) +
-    fila({ icono: 'moneda', titulo: 'Mis créditos', sub: T.n ? (T.activos ? 'Cuotas del mes ' + F.pesos(T.cuotasMes) + (T.termino ? ' · término ' + ymTxt(T.termino) : '') : 'Consumo pagado') : 'Sin créditos ingresados', valor: T.n ? F.pesos(T.saldo) : '', a: 'tab', attrs: 'data-t="creditos"', chev: true }) + '</ul>';
-  const ult = D.movs.slice().sort((a, b) => (F.momento(a) < F.momento(b) ? 1 : -1)).slice(0, 6);
+  html += seccion('Mesadas') + '<ul class="d-lista d-vidrio">' +
+    fila({ icono: 'alcancia', titulo: 'Mesadas', sub: D.M.personas.map((p) => p + ' ' + F.pesos(D.M.por[p].mes)).join(' · ') + ' en ' + F.nombreMes(ym), valor: F.pesos(D.M.mes), a: 'tab', attrs: 'data-t="mesadas"', chev: true }) + '</ul>';
+  const ult = ultimosMovimientos(E, 6);
   html += seccion('Últimos movimientos');
-  html += ult.length ? '<ul class="d-lista d-vidrio">' + ult.map((m) => filaMov(m, { conCuenta: true, h })).join('') + '</ul>' : '<p class="c-texto">Todavía no hay movimientos. Llegan solos con los avisos del banco y de Copec, o tráelos desde Ajustes → Traer datos.</p>';
+  // Los anteriores al saldo de partida de su cuenta se marcan, como en Cuentas: no cambian el saldo
+  const antesDelSaldo = (m) => F.VISTAS.includes(m.cuenta) && !!E[m.cuenta].desde && F.momento(m) < E[m.cuenta].desde;
+  html += ult.length ? '<ul class="d-lista d-vidrio">' + ult.map((m) => filaMov(m, { conCuenta: true, h, antes: antesDelSaldo(m) })).join('') + '</ul>' : '<p class="c-texto">Todavía no hay movimientos. Llegan solos con los avisos del banco y de Copec, o se anotan con «Añadir movimiento».</p>';
   const porAsignar = F.transferenciasPorAsignar(D.mesadas, D.movs);
   if (porAsignar.length) info.push({ tono: 'info', ir: 'mesadas', texto: porAsignar.length === 1 ? 'Transferencia a ' + porAsignar[0].comercio + ': ¿es mesada?' : porAsignar.length + ' transferencias por asignar en Mesadas' });
   if (info.length) html += seccion('Por completar') + listaAvisos(info);
@@ -873,18 +888,18 @@ function vistaResumen() {
 }
 
 /* ---------- Cuentas ---------- */
-// FAN, Master y Copec: pegar el texto de un correo de aviso (hoja «pegar-aviso»)
+// FAN, BCH, Master y Copec: pegar el texto de un correo de aviso (hoja «pegar-aviso»)
 const botonPegarAviso = (id) => `<button class="d-boton d-boton--discreto c-con-ico" data-a="hoja" data-h="pegar-aviso" data-q="${id}">${ico('pegar', 18)}Pegar aviso</button>`;
 function vistaCuentas() {
   const D = datos(), id = ui.cuenta, e = D.E[id], h = D.h, ym = h.slice(0, 7);
   const segs = F.ORDEN.map((c) => `<button data-a="cuenta" data-c="${c}" aria-pressed="${id === c}">${NOMBRE[c]}</button>`).join('');
   let html = `<div class="d-segmentos c-segmentos" role="group" aria-label="Cuenta">${segs}</div>`;
   if (id === 'master') return html + vistaMaster(D) + estadoSync();
-  const acciones = [];
-  if (id === 'fan' || id === 'copec') {
+  const acciones = [], conSaldo = F.VISTAS.includes(id);
+  if (conSaldo) {
     html += e.definida
-      ? heroe('Saldo', F.pesos(e.saldo), [['Gastado en ' + F.nombreMes(ym).slice(0, 3), F.pesos(e.gastoMes)], ['Entró', F.pesos(e.entradasMes)], ['Desde', F.fechaCorta(e.desde.slice(0, 10))]])
-      : heroe('Saldo', 'Sin definir', [['Cómo empezar', 'Trae su respaldo o ajusta el saldo']], null, true);
+      ? heroe('Saldo', F.pesos(e.saldo), [['Salió en ' + F.nombreMes(ym).slice(0, 3), F.pesos(e.gastoMes)], ['Entró', F.pesos(e.entradasMes)], ['Desde', F.fechaCorta(e.desde.slice(0, 10))]])
+      : heroe('Saldo', 'Sin definir', [['Cómo empezar', id === 'bch' ? 'Ajusta el saldo' : 'Trae su respaldo o ajusta el saldo']], null, true);
     if (e.definida && e.saldo < 0) html += '<p class="c-texto c-texto--alerta">El saldo calculado quedó bajo cero. Revisa si falta un depósito o ajusta el saldo.</p>';
     acciones.push(`<button class="d-boton" data-a="hoja" data-h="mov" data-cuenta="${id}">Anotar</button>`, botonPegarAviso(id), `<button class="d-boton d-boton--discreto" data-a="hoja" data-h="ajustar">Ajustar saldo</button>`);
   } else {
@@ -894,7 +909,7 @@ function vistaCuentas() {
   html += `<div class="c-acciones">${acciones.join('')}</div>`;
   // Movimientos por mes, del más nuevo al más antiguo
   const meses = mesesNecesarios().slice().reverse();
-  const antes = (m) => (id === 'fan' || id === 'copec') ? e.desde && F.momento(m) < e.desde : e.desde && m.fecha < e.desde;
+  const antes = (m) => conSaldo ? e.desde && F.momento(m) < e.desde : e.desde && m.fecha < e.desde;
   meses.forEach((mm) => {
     const ms = e.propios.filter((m) => F.mesDe(m) === mm).sort((a, b) => (F.momento(a) < F.momento(b) ? 1 : -1));
     if (!ms.length && mm !== h.slice(0, 7)) return;
@@ -902,8 +917,8 @@ function vistaCuentas() {
     html += seccion(F.tituloMes(mm), `<span class="c-seccion-nota">${ms.length ? '−' + F.pesos(sal) : ''}</span>`);
     html += ms.length ? '<ul class="d-lista d-vidrio">' + ms.map((m) => filaMov(m, { h, antes: antes(m) })).join('') + '</ul>' : '<p class="c-texto">Sin movimientos este mes.</p>';
   });
-  // FAN y Copec: borrar los movimientos de un día y de los anteriores (el saldo de hoy no cambia)
-  const borrar = id === 'fan' || id === 'copec' ? `<button class="d-boton d-boton--discreto c-con-ico" data-a="hoja" data-h="borrar-hasta" data-q="${id}">${ico('papelera', 18)}Borrar hasta una fecha</button>` : '';
+  // FAN, BCH y Copec: borrar los movimientos de un día y de los anteriores (el saldo de hoy no cambia)
+  const borrar = conSaldo ? `<button class="d-boton d-boton--discreto c-con-ico" data-a="hoja" data-h="borrar-hasta" data-q="${id}">${ico('papelera', 18)}Borrar hasta una fecha</button>` : '';
   html += `<div class="c-acciones"><button class="d-boton d-boton--discreto" data-a="mes-anterior">Ver ${F.nombreMes(F.sumarMesesYM(meses[meses.length - 1], -1))}</button>${borrar}</div>`;
   return html + estadoSync();
 }
@@ -1006,7 +1021,7 @@ function vistaMesadas() {
   html += '<div class="c-dos">' + M.personas.map((p) => `<article class="d-vidrio c-hija"><span class="c-cuenta-etq">${p} · en total</span><div class="c-cuenta-cifra">${F.pesos(M.por[p].total)}</div><div class="c-cuenta-det">${M.por[p].n} ${F.plural(M.por[p].n, 'aporte', 'aportes')}</div></article>`).join('') + '</div>';
   html += `<p class="c-texto">Total entregado a las dos: <b>${F.pesos(M.total)}</b>.</p>`;
   html += '<div class="c-acciones"><button class="d-boton" data-a="hoja" data-h="aporte">Anotar aporte</button></div>';
-  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Cada transferencia a Josefina o Emilia se pregunta (no todas son mesada); las demás quedan como «no es mesada» sin preguntar. Anota aquí lo que no pagues por transferencia. Las mesadas no se suman otra vez a los gastos: las transferencias ya cuentan.</p>`;
+  html += `<p class="c-nota">Las transferencias a ${M.personas.join(' y ')} se anotan solas como mesada cuando ya se sabe de quién es cada destinatario. Cada transferencia a Josefina o Emilia se pregunta (no todas son mesada); las demás quedan como «no es mesada» sin preguntar. Anota aquí lo que no pagues por transferencia. Las mesadas no cambian los saldos: la transferencia ya salió de BCH.</p>`;
   const porAsignar = F.transferenciasPorAsignar(D.mesadas, D.movs);
   if (porAsignar.length) html += seccion('Transferencias por asignar') + '<p class="c-nota" style="margin:-2px 20px 10px">Toca una para decir si es mesada de ' + M.personas.join(' o de ') + ' o si no es mesada.</p>' +
     '<ul class="d-lista d-vidrio">' + porAsignar.slice(0, 6).map((m) => filaMov(m, { h, sinTipo: true })).join('') + '</ul>' +
@@ -1094,7 +1109,7 @@ function vistaCredito() {
       (e.rem ? fila({ titulo: 'Próxima cuota', sub: 'Interés ' + m(e.interesProx) + ' · capital ' + m(e.capitalProx), valor: (e.k + 1) + ' de ' + e.n }) : '') +
       fila({ titulo: 'Falta pagar en cuotas', sub: e.rem ? 'Interés por pagar ' + m(e.interesRest) : '', valor: m(e.porPagar) }) +
       (e.termino ? fila({ titulo: 'Término estimado', valor: ymTxt(e.termino) }) : '') +
-      fila({ titulo: 'Gastos del mes', sub: F.sumaAGasto(c) ? 'Cada pago de cuota suma' : 'Se paga por transferencia, que ya cuenta', valor: F.sumaAGasto(c) ? 'Suma' : 'No suma' }) + '</ul>';
+      fila({ titulo: 'Se paga desde BCH', sub: F.pagaDesdeBch(c) ? 'Cada pago de cuota sale de BCH' : 'Se paga por transferencia, que ya sale de BCH con su aviso', valor: F.pagaDesdeBch(c) ? 'Sí' : 'No' }) + '</ul>';
     if (pagos.length || e.rem) html += seccion('Pagos registrados', pagos.length ? `<span class="c-seccion-nota">${pagos.length}</span>` : '') + '<ul class="d-lista d-vidrio">' +
       (pagos.map((p, i) => ({ p, num: Math.min(e.n, previas + i + 1) })).reverse().slice(0, 24).map(({ p, num }) => fila({ titulo: 'Cuota ' + num, sub: cuando2(p.fecha), valor: p.monto > 0 ? F.pesos(p.monto) : cuotaTxt(c) })).join('') ||
         fila({ titulo: 'Sin pagos registrados todavía' })) + '</ul>';
@@ -1157,28 +1172,37 @@ function contenidoHoja() {
   if (t === 'mov') {
     const m = hoja.id ? D.movs.find((x) => x.id === hoja.id) : null;
     if (hoja.id && !m) return '<h2>Movimiento no encontrado</h2><div class="c-pila"><button class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
-    const v = Object.assign({ cuenta: ui.tab === 'cuentas' ? ui.cuenta : 'fan', tipo: 'compra', fecha: h, hora: ahoraHM(), monto: '', comercio: '', titular: 'Titular', cuotas: 1 }, m || {}, hoja.v || {});
-    // Ingresos y gastos anotados a mano; una transferencia llega por aviso y sigue siendo transferencia
-    const flujo = v.cuenta === 'flujo', tef = flujo && v.tipo === 'transferencia';
-    const tipos = tef ? ['transferencia'] : F.TIPOS_DE[v.cuenta];
+    const v = Object.assign({ cuenta: ui.tab === 'cuentas' ? ui.cuenta : 'bch', tipo: 'compra', fecha: h, hora: ahoraHM(), monto: '', comercio: '', titular: 'Titular', cuotas: 1 }, m || {}, hoja.v || {});
+    if (!F.TIPOS_DE[v.cuenta]) v.cuenta = 'bch';
+    // Un movimiento que llegó por aviso o desde Créditos con un tipo que no se anota a mano (traspaso, pago de tarjeta,
+    // pago de cuenta, cuota de crédito, transferencia recibida) conserva su tipo
+    const fijo = !!m && !F.TIPOS_DE[v.cuenta].includes(m.tipo) && !(v.cuenta === 'master' && ['devolucion', 'cuota'].includes(m.tipo));
+    const tipos = fijo ? [m.tipo] : F.TIPOS_DE[v.cuenta];
     // Master: una devolución es un abono; las «cuotas por cobrar» de la versión anterior son una compra en cuotas
     if (v.cuenta === 'master' && v.tipo === 'devolucion') v.tipo = 'abono';
     if (v.cuenta === 'master' && v.tipo === 'cuota') v.tipo = 'compra';
     if (!tipos.includes(v.tipo)) v.tipo = tipos[0];
+    // Una transferencia a otra persona ya anotada: se puede decir si es mesada
+    const tef = !!m && F.esTransferencia(m) && v.tipo === 'transferencia';
     const etqTipo = { compra: 'Compra', giro: 'Giro', deposito: 'Depósito', cargo: 'Cargo', abono: 'Abono', pago: 'Pago', devolucion: 'Devolución', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
-    const titulo = tef ? 'Transferencia' : flujo ? (m ? F.NOMBRE_TIPO[v.tipo] : hoja.nuevoRegistro ? 'Nuevo registro' : 'Anotar ' + F.NOMBRE_TIPO[v.tipo].toLowerCase()) : m ? 'Movimiento' : 'Anotar movimiento';
+    const titulo = m ? (fijo || tef ? F.NOMBRE_TIPO[v.tipo] : 'Movimiento') : 'Anotar movimiento';
     let html = `<form data-f="mov"><h2>${titulo}</h2>`;
-    if (tef) html += `<p>Llegó con el aviso de transferencia del Banco de Chile${m.desde ? ', desde la ' + esc(m.desde) : ''}${m.banco ? ', a ' + esc(m.banco) : ''}${m.mensaje ? '. Mensaje: «' + esc(m.mensaje) + '»' : ''}. Cuenta como gasto del mes; si no lo es, elimínala.</p>` + campoMesada(D, m);
-    else if (m && m.origen === 'aviso' && F.esPagoTarjeta(m)) html += `<p>Llegó con el comprobante de pago de tarjeta del Banco de Chile${m.terminacion ? ' (****' + esc(m.terminacion) + ')' : ''}. ${m.cuenta === 'master' ? 'Baja lo que falta por pagar en Master y' : 'No cambia Master (es la deuda en dólares u otra tarjeta), pero'} cuenta como gasto del mes.</p>`;
+    const de = NOMBRE[v.cuenta];
+    if (tef) html += `<p>${m.origen === 'aviso' ? 'Llegó con el aviso de transferencia del Banco de Chile' + (m.desde ? ', desde la ' + esc(m.desde) : '') + (m.banco ? ', a ' + esc(m.banco) : '') + (m.mensaje ? '. Mensaje: «' + esc(m.mensaje) + '»' : '') + '. ' : ''}Sale de ${de}.</p>` + campoMesada(D, m);
+    else if (m && m.tipo === 'traspaso') html += `<p>Traspaso a otra cuenta tuya${m.banco ? ' (' + esc(m.banco) + ')' : ''}: sale de ${de}${m.hacia && NOMBRE[m.hacia] ? ' y entra en ' + NOMBRE[m.hacia] + ' con el mismo aviso' : ''}.</p>`;
+    else if (m && m.tipo === 'pago_tarjeta') html += `<p>${m.origen === 'aviso' ? 'Llegó con el comprobante de pago de tarjeta del Banco de Chile. ' : 'Va con el pago anotado en Master. '}Sale de ${de}${m.tarjeta === '9908' || m.tarjeta === 'master' || /master/i.test(m.comercio || '') ? '; en Master queda como pago (baja lo que falta por pagar)' : ''}.</p>`;
+    else if (m && m.tipo === 'pago' && m.cuenta === 'master') html += `<p>${m.origen === 'aviso' ? 'Llegó con el comprobante de pago de tarjeta del Banco de Chile' + (m.terminacion ? ' (****' + esc(m.terminacion) + ')' : '') + '. ' : ''}Baja lo que falta por pagar en Master. El mismo pago sale de BCH.</p>`;
+    else if (m && m.tipo === 'pago_cuenta') html += `<p>Cuenta pagada por Servipag: llegó con el comprobante de pago del banco y sale de ${de}.</p>`;
+    else if (m && m.tipo === 'credito') html += `<p>Pago registrado en Créditos: sale de ${de}. Para quitarlo, usa «Quitar el último pago» en el crédito.</p>`;
+    else if (m && m.tipo === 'recibida') html += `<p>Transferencia de otra persona que llegó con el aviso del banco: entra en ${de}.</p>`;
     else if (m && m.origen === 'aviso') html += '<p>Llegó con un aviso del banco o de Copec.</p>';
-    else if (flujo && !m) html += `<p>${v.tipo === 'ingreso' ? 'Suma a los ingresos del mes de la fecha que indiques.' : 'Un gasto que no pasa por FAN ni por Copec, por ejemplo en efectivo. Suma a los gastos del mes.'}</p>`;
-    if (flujo) html += '<input type="hidden" name="cuenta" value="flujo">';
-    else if (!m) html += `<fieldset class="c-campo"><legend>Cuenta</legend>${chips('cuenta', F.ORDEN.map((c) => [c, NOMBRE[c]]), v.cuenta)}</fieldset>`;
-    if (tef) html += '<input type="hidden" name="tipo" value="transferencia">';
+    if (!m) html += `<fieldset class="c-campo"><legend>Cuenta</legend>${chips('cuenta', F.ORDEN.map((c) => [c, NOMBRE[c]]), v.cuenta)}</fieldset>`;
+    if (fijo || tef) html += `<input type="hidden" name="tipo" value="${esc(v.tipo)}">`;
     else html += `<fieldset class="c-campo"><legend>Tipo</legend>${chips('tipo', tipos.map((x) => [x, etqTipo[x]]), v.tipo)}</fieldset>`;
+    if (!m && v.cuenta === 'bch') html += `<p class="c-ayuda" style="margin:8px 4px 0">${{ ingreso: 'Dinero que entra a BCH, por ejemplo el sueldo.', gasto: 'Dinero que sale de BCH sin aviso del banco, por ejemplo una comisión o un cargo automático.', transferencia: 'Una transferencia a otra persona que no llegó con su aviso.' }[v.tipo] || ''}</p>`;
     html += campoMonto('monto', 'Monto', v.monto);
-    const etqComercio = tef ? 'Destinatario' : flujo ? 'Descripción' : v.cuenta === 'liderbci' ? 'Comercio' : 'Descripción o comercio';
-    const ejemplo = v.tipo === 'ingreso' || v.tipo === 'deposito' ? 'Ej. Sueldo' : v.tipo === 'gasto' ? 'Ej. Feria' : 'Ej. Lider Express';
+    const etqComercio = v.tipo === 'transferencia' ? 'Destinatario' : v.tipo === 'recibida' ? 'De' : v.cuenta === 'liderbci' ? 'Comercio' : 'Descripción o comercio';
+    const ejemplo = v.tipo === 'ingreso' || v.tipo === 'deposito' ? 'Ej. Sueldo' : v.tipo === 'gasto' ? 'Ej. Comisión' : v.tipo === 'transferencia' ? 'Ej. Ana Soto' : 'Ej. Lider Express';
     html += campo(etqComercio, `<input type="text" name="comercio" autocomplete="off" maxlength="60" value="${esc(v.comercio)}" placeholder="${ejemplo}">`);
     html += `<div class="c-dos-campos">${campo('Fecha', `<input type="date" name="fecha" value="${v.fecha}" max="${h}" required>`)}${campo('Hora (opcional)', `<input type="time" name="hora" value="${v.hora || ''}">`)}</div>`;
     if (v.cuenta === 'master') {
@@ -1197,49 +1221,16 @@ function contenidoHoja() {
           `<p class="c-ayuda">${ayudaPrimera(fact, base, elegido)}</p></fieldset>` +
           campo('Valor de la cuota (opcional)', `<div class="c-prefijo"><b>$</b><input type="text" name="valor_cuota" inputmode="numeric" autocomplete="off" placeholder="Solo si tiene interés" value="${v.valor_cuota ? F.miles(v.valor_cuota) : ''}"></div>`) +
           '<p class="c-ayuda" style="margin:8px 4px 0">Una compra en cuotas no es de Titular ni de Adicional: va en «Cuotas», una por facturación.</p></div>';
-      } else html += `<p class="c-ayuda" style="margin:10px 4px 0">${{ pago: 'Pago de la tarjeta, por ejemplo el del estado de cuenta. Baja lo que falta por pagar, libera cupo y cuenta como gasto del mes. Si pagas desde el banco, llega solo con el comprobante de pago.', abono: 'Devolución o reversa de una compra. No es un pago: va en «Cargos y abonos» y resta.', cargo: 'Comisión, impuesto, interés o seguro: va en «Cargos y abonos».' }[v.tipo] || ''}</p>`;
+      } else html += `<p class="c-ayuda" style="margin:10px 4px 0">${{ pago: 'Pago de la tarjeta, por ejemplo el del estado de cuenta. Baja lo que falta por pagar, libera cupo y sale de BCH. Si pagas desde el banco, llega solo con el comprobante de pago.', abono: 'Devolución o reversa de una compra. No es un pago: va en «Cargos y abonos» y resta.', cargo: 'Comisión, impuesto, interés o seguro: va en «Cargos y abonos».' }[v.tipo] || ''}</p>`;
     }
     if (v.cuenta === 'liderbci' && v.tipo === 'compra') html += `<p data-nota>Suma ${F.tasaPuntos(v.comercio)} % en puntos.</p>`;
     return html + pie(m ? 'Guardar cambios' : 'Anotar', m ? borrarBtn('movimiento') : '') + '</form>';
-  }
-  if (t === 'flujo') {
-    // Ingresos y gastos de un mes: los meses cargados, el actual por omisión
-    const meses = mesesNecesarios(), ym = meses.includes(flujoYm) ? flujoYm : h.slice(0, 7);
-    const FL = F.flujoMes(D.cuentas, D.movs, ym, D.creditos), P = FL.partes, L = FL.lista, actual = ym === h.slice(0, 7);
-    const selector = '<div class="d-segmentos c-segmentos c-segmentos--hoja" role="group" aria-label="Mes">' + meses.slice(-4).map((x) =>
-      `<button type="button" data-a="flujo-ver" data-m="${x}" aria-pressed="${x === ym}">${cap1(F.nombreMes(x).slice(0, 3))}${x.slice(0, 4) !== h.slice(0, 4) ? ' ' + x.slice(2, 4) : ''}</button>`).join('') + '</div>';
-    const cab = (titulo, total) => `<div class="c-ext-cab"><h3>${titulo}</h3><b>${F.pesos(total)}</b></div>`;
-    const lista = (xs, vacio, comoGasto) => xs.length ? '<ul class="d-lista d-vidrio">' + xs.map((m) => filaMov(m, { conCuenta: true, h, volver: 'flujo', sinTipo: true, comoGasto })).join('') + '</ul>' : `<p>${vacio}</p>`;
-    const boton = (tipo, txt) => `<div class="c-pila c-pila--suelta"><button type="button" class="d-boton d-boton--discreto c-con-ico" data-a="anotar-flujo" data-tipo="${tipo}">${ico('mas', 18, 2.4)}${txt}</button></div>`;
-    const n = (k, uno, varios) => L[k].length + ' ' + F.plural(L[k].length, uno, varios);
-    let html = `<h2>Ingresos y gastos de ${F.nombreMes(ym)}</h2>` + (meses.length > 1 ? selector : '') +
-      `<div class="c-ext-total d-vidrio"><span>Disponible</span><b class="${FL.disponible < 0 ? 'c-peligro' : ''}">${F.pesos(FL.disponible)}</b></div>` +
-      '<p>Ingresos − gastos del mes' + (actual ? ', hasta hoy' : '') + '.</p>';
-    html += cab('Ingresos', FL.ingresos) + lista(L.ingresos, 'Todavía no hay ingresos anotados en ' + F.nombreMes(ym) + '.') + boton('ingreso', 'Anotar ingreso');
-    html += cab('Gastos', FL.gastos) + '<ul class="d-lista d-vidrio">' +
-      fila({ icono: ICONO_CUENTA.fan, titulo: 'FAN', sub: 'Compras y giros', valor: F.pesos(P.fan), a: 'ir', attrs: 'data-ir="fan"', chev: true }) +
-      fila({ icono: ICONO_CUENTA.copec, titulo: 'Copec', sub: 'Cargas bip! y compras', valor: F.pesos(P.copec), a: 'ir', attrs: 'data-ir="copec"', chev: true }) +
-      fila({ icono: 'envia', titulo: 'Transferencias', sub: L.transferencias.length ? n('transferencias', 'transferencia', 'transferencias') : 'Llegan con el aviso del banco', valor: F.pesos(P.transferencias) }) +
-      fila({ icono: 'moneda', titulo: 'Créditos', sub: L.creditos.length ? n('creditos', 'pago', 'pagos') + ' de Mis créditos' : 'Pagos de cuota que anotas', valor: F.pesos(P.creditos), a: 'tab', attrs: 'data-t="creditos"', chev: true }) +
-      fila({ icono: 'tarjeta', titulo: 'Pagos de tarjeta', sub: L.tarjetas.length ? n('tarjetas', 'pago', 'pagos') + ' de Master' : 'Pagos de Master, con su aviso', valor: F.pesos(P.tarjetas), a: 'ir', attrs: 'data-ir="master"', chev: true }) +
-      fila({ icono: 'billete', titulo: 'Otros gastos', sub: L.otros.length ? n('otros', 'gasto anotado', 'gastos anotados') : 'Anotados a mano', valor: F.pesos(P.otros) }) + '</ul>';
-    if (L.transferencias.length) html += '<h3>Transferencias</h3>' + lista(L.transferencias, '');
-    if (L.tarjetas.length) html += '<h3>Pagos de tarjeta</h3>' + lista(L.tarjetas, '', true);
-    if (L.creditos.length) html += '<h3>Pagos de créditos</h3><ul class="d-lista d-vidrio">' + L.creditos.map((x) => fila({ icono: 'moneda', titulo: esc(x.nombre),
-      sub: cuando(x.fecha, h) + ' · ' + (x.tipo === 'abono' ? 'abono' : 'cuota ' + x.num) + (x.sinMonto ? ' · falta el monto en pesos' : ''), valor: '−' + F.pesos(x.monto), a: 'credito', attrs: `data-id="${esc(x.credito)}"`, chev: true })).join('') + '</ul>';
-    if (L.otros.length) html += '<h3>Otros gastos</h3>' + lista(L.otros, '');
-    // La transferencia a Copec no es gasto: pasa dinero de la cuenta corriente al saldo de Copec
-    if (FL.aCopec) html += `<p>Transferido a Copec en ${F.nombreMes(ym)}: <b>${F.pesos(FL.aCopec)}</b>. No es gasto: baja la cuenta corriente y sube el saldo de Copec; los gastos son las compras con Copec.</p>`;
-    html += boton('gasto', 'Anotar gasto');
-    html += `<div class="c-pila c-pila--suelta"><button type="button" class="d-boton d-boton--discreto c-con-ico" data-a="hoja" data-h="borrar-hasta" data-q="gastos" data-volver="flujo">${ico('papelera', 18)}Borrar gastos hasta una fecha</button></div>`;
-    html += '<p class="c-ayuda c-ayuda--hoja">Las compras con Master y LiderBCI no suman: son tarjetas de crédito. Lo que suma es el pago de Master, cuando llega su aviso o lo anotas en Master. De Mis créditos suman los pagos de los créditos marcados así (no los que pagas por transferencia). Tampoco suman los depósitos en FAN, los abonos a Copec ni las transferencias a tus propias cuentas, que es dinero que se mueve entre cuentas tuyas. Las devoluciones de compras anuladas restan.</p>';
-    return html + '<div class="c-pila"><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
   }
   if (t === 'ajustar') {
     const id = ui.cuenta, c = F.cuenta(D.cuentas, id) || {}, e = D.E[id];
     if (id === 'master') return `<form data-f="ajustar"><h2>Ajustar Master</h2><p>Escribe el cupo utilizado y el cupo total que muestra hoy el banco. Desde hoy, las compras, cargos, abonos y pagos lo van cambiando. No cambia las facturaciones ni el total a pagar: eso se corrige al cerrar cada facturación con el estado de cuenta.</p>` +
       campoMonto('monto', 'Utilizado hoy', e.utilizado != null ? e.utilizado : '') + campoMonto('cupo', 'Cupo total', c.cupo || '') + pie('Guardar') + '</form>';
-    return `<form data-f="ajustar"><h2>Ajustar saldo de ${NOMBRE[id]}</h2><p>Escribe el saldo que muestra ahora ${id === 'fan' ? 'la app del banco' : 'Copec Pay'}. Desde este momento, las compras lo descuentan y los ${id === 'fan' ? 'depósitos' : 'abonos'} lo suman.</p>` +
+    return `<form data-f="ajustar"><h2>Ajustar saldo de ${NOMBRE[id]}</h2><p>Escribe el saldo que muestra ahora ${id === 'copec' ? 'Copec Pay' : 'la app del banco'}. Desde este momento, ${{ fan: 'las compras lo descuentan y los depósitos lo suman', bch: 'las transferencias, los traspasos y los pagos lo descuentan y los ingresos lo suman', copec: 'las compras lo descuentan y los abonos lo suman' }[id]}.</p>` +
       campoMonto('monto', 'Saldo ahora', e.definida ? e.saldo : '') + pie('Guardar saldo') + '</form>';
   }
   if (t === 'cerrar-periodo') {
@@ -1361,7 +1352,7 @@ function contenidoHoja() {
     const v = x || { hija: M.personas.includes(ui.hija) ? ui.hija : M.personas[0], monto: '', asunto: '', fecha: h };
     const deTef = x && x.origen === 'transferencia';
     return `<form data-f="aporte"><h2>${x ? 'Aporte' : 'Anotar aporte'}</h2>` +
-      (deTef ? `<p>Llegó con la transferencia a ${esc(x.destinatario || 'la hija')}. Como gasto ya cuenta en «Ingresos y gastos»; aquí solo queda como mesada. Si la eliminas, la transferencia sigue como gasto y no vuelve a anotarse como mesada.</p>` : '') +
+      (deTef ? `<p>Llegó con la transferencia a ${esc(x.destinatario || 'la hija')}, que ya salió de BCH; aquí solo queda como mesada. Si la eliminas, la transferencia sigue en BCH y no vuelve a anotarse como mesada.</p>` : '') +
       `<fieldset class="c-campo"><legend>Para</legend>${chips('hija', M.personas.map((p) => [p, p]), v.hija)}</fieldset>` + campoMonto('monto', 'Monto', v.monto) +
       campo('Asunto', `<input type="text" name="asunto" maxlength="40" autocapitalize="sentences" value="${esc(v.asunto)}" placeholder="Ej. almuerzo">`) +
       `<div class="c-chips" style="margin-top:10px">${M.sugerencias.map((t2) => `<button type="button" class="c-mini c-mini--discreto" data-a="sugerencia" data-v="${esc(t2)}">${esc(t2)}</button>`).join('')}</div>` +
@@ -1370,8 +1361,8 @@ function contenidoHoja() {
   if (t === 'pago-cuota' || t === 'abono-credito') {
     const x = D.CR.lista.find((y) => y.c.id === hoja.id);
     if (!x) return '';
-    const suma = F.sumaAGasto(x.c), uf = x.c.moneda === 'UF';
-    const nota = suma ? '<p class="c-ayuda c-ayuda--hoja">Suma a los gastos del mes.</p>' : '<p class="c-ayuda c-ayuda--hoja">No suma a los gastos del mes: se paga por transferencia, que ya cuenta como gasto. Se cambia en «Editar datos».</p>';
+    const suma = F.pagaDesdeBch(x.c), uf = x.c.moneda === 'UF';
+    const nota = suma ? '<p class="c-ayuda c-ayuda--hoja">Sale de BCH: se anota también en BCH.</p>' : '<p class="c-ayuda c-ayuda--hoja">No se anota en BCH: se paga por transferencia, que ya sale de BCH con su aviso. Se cambia en «Editar datos».</p>';
     return `<form data-f="${t}"><h2>${t === 'pago-cuota' ? 'Pago de cuota' : 'Abono'}</h2><p>${esc(x.c.nombre)}${t === 'pago-cuota' ? ' · cuota ' + (x.e.k + 1) + ' de ' + x.e.n + ' · ' + F.montoCredito(x.c.cuota, x.c) : ''}</p>` +
       (t === 'abono-credito' ? campoMonto('monto', 'Monto del abono', '') : suma ? campoMonto('monto', uf ? 'Monto pagado en pesos' : 'Monto pagado', uf ? '' : x.c.cuota) +
         (uf ? '<p class="c-ayuda" data-uf style="margin:8px 4px 0">Lo que se cargó en tu cuenta, con los seguros si vienen en el dividendo.</p>' : '') : '') +
@@ -1390,8 +1381,8 @@ function contenidoHoja() {
         `<div class="c-dos-campos">${campo('Tasa (%)', `<input type="text" name="tasa" inputmode="decimal" value="${v.tasa !== '' ? String(v.tasa).replace('.', ',') : ''}" required>`)}<fieldset class="c-campo"><legend>Tasa</legend>${chips('tasa_tipo', [['mensual', 'Mensual'], ['anual', 'Anual']], v.tasa_tipo)}</fieldset></div>` +
         campo('Ajuste (opcional, para cuadrar con el banco)', `<input type="text" name="ajuste" inputmode="decimal" value="${v.ajuste ? String(v.ajuste).replace('.', ',') : ''}" placeholder="0">`);
     }
-    const suma = hoja.v && hoja.v.suma_gasto != null ? hoja.v.suma_gasto : F.sumaAGasto(v);
-    html += `<label class="c-interruptor"><span>Sus pagos suman a los gastos del mes<small>Desactívalo si lo pagas por transferencia: la transferencia ya cuenta como gasto</small></span><input type="checkbox" name="suma_gasto"${suma ? ' checked' : ''}></label>`;
+    const suma = hoja.v && hoja.v.paga_bch != null ? hoja.v.paga_bch : F.pagaDesdeBch(v);
+    html += `<label class="c-interruptor"><span>Se paga desde BCH<small>Cada pago se anota también en BCH. Desactívalo si lo pagas por transferencia: la transferencia ya sale de BCH con su aviso</small></span><input type="checkbox" name="paga_bch"${suma ? ' checked' : ''}></label>`;
     return html + pie(x ? 'Guardar cambios' : 'Agregar crédito', x ? borrarBtn('crédito') : '') + '</form>';
   }
   if (t === 'importar') {
@@ -1417,22 +1408,22 @@ function contenidoHoja() {
     hoja.hasta = hasta;
     const P = F.planBorrarMeses(D.cuentas, B.movs, F.sumarMesesYM(hasta, 1), h), corte = F.fechaCorta(P.corte);
     const etq = (ym) => cap1(F.nombreMes(ym)) + (ym.slice(0, 4) !== actual.slice(0, 4) ? ' ' + ym.slice(0, 4) : '');
-    html += `<p>Elimina los movimientos de ${F.nombreMes(hasta)} y de los meses anteriores: compras, giros, depósitos, pagos, transferencias, ingresos y gastos. Lo que se ve hoy en las cuentas no cambia.</p>` +
+    html += `<p>Elimina los movimientos de ${F.nombreMes(hasta)} y de los meses anteriores: compras, giros, depósitos, pagos, transferencias, traspasos, ingresos y gastos. Lo que se ve hoy en las cuentas no cambia.</p>` +
       `<fieldset class="c-campo"><legend>Borrar hasta</legend>${chips('hasta-mes', opciones.map((ym) => [ym, etq(ym)]), hasta)}</fieldset>`;
     if (P.n) html += `<div class="c-ext-total d-vidrio"><span>Se borran</span><b>${P.n} ${F.plural(P.n, 'registro', 'registros')}</b></div>`;
-    const cuentas = F.ORDEN.concat('flujo').filter((id) => P.porCuenta[id]);
+    const cuentas = F.ORDEN.filter((id) => P.porCuenta[id]);
     if (cuentas.length) html += '<ul class="d-lista d-vidrio">' + cuentas.map((id) => fila({ icono: ICONO_CUENTA[id], titulo: NOMBRE[id], valor: String(P.porCuenta[id]) })).join('') + '</ul>';
     const quedan = Object.keys(QUEDAN).filter((k) => P.quedan[k]).map((k) => P.quedan[k] + ' ' + QUEDAN[k][P.quedan[k] === 1 ? 0 : 1].replace('%c', corte));
     if (quedan.length) html += `<p>${quedan.length === 1 && quedan[0].startsWith('1 ') ? 'Se queda' : 'Se quedan'} ${quedan.length > 1 ? quedan.slice(0, -1).join(', ') + ' y ' + quedan[quedan.length - 1] : quedan[0]}.</p>`;
     Object.keys(P.saldos).forEach((id) => { html += `<p>El saldo de partida de ${NOMBRE[id]} pasa al ${corte} con ${F.pesos(P.saldos[id].monto)}, lo que tenía ese día: el saldo de hoy es el mismo.</p>`; });
     if (P.facturaciones.length) html += `<p>${P.facturaciones.length === 1 ? 'El estado de cuenta de Master de ' + F.nombreMes(P.facturaciones[0].slice(0, 7)) + ' queda' : 'Los estados de cuenta de Master de ' + P.facturaciones.map((f) => F.nombreMes(f.slice(0, 7))).join(', ').replace(/, ([^,]*)$/, ' y $1') + ' quedan'} solo con el monto facturado, sin detalle.</p>`;
-    html += '<p class="c-ayuda c-ayuda--hoja">No cambian los saldos de FAN y Copec, el disponible ni lo que falta por pagar de Master, el total de LiderBCI, Pagos del mes, Mesadas ni Mis créditos. Los ingresos y gastos de esos meses dejan de verse. Los aportes de Mesadas que vinieron de transferencias se quedan. Cada borrado queda en el historial de GitHub.</p>';
+    html += '<p class="c-ayuda c-ayuda--hoja">No cambian los saldos de FAN, BCH y Copec, el disponible ni lo que falta por pagar de Master, el total de LiderBCI, Pagos del mes, Mesadas ni Créditos. Los aportes de Mesadas que vinieron de transferencias se quedan. Cada borrado queda en el historial de GitHub.</p>';
     if (!P.n) return html + `<p>No hay registros que se puedan borrar hasta ${F.nombreMes(hasta)}.</p>` + cerrarB;
     return html + `<div class="c-pila"><button type="button" class="d-boton c-boton-peligro" data-a="borrar-meses" data-confirmar="Toca de nuevo para borrar">Borrar ${P.n} ${F.plural(P.n, 'registro', 'registros')}</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>`;
   }
   if (t === 'borrar-hasta') {
-    // FAN, Copec, Mesadas o Gastos: se elige un día y se borran sus registros de ese día y de los anteriores
-    const q = F.BORRAR_HASTA.includes(hoja.q) ? hoja.q : 'fan', B = BORRAR_HASTA[q], max = F.maxBorrarHasta(q, h);
+    // FAN, BCH, Copec o Mesadas: se elige un día y se borran sus registros de ese día y de los anteriores
+    const q = F.BORRAR_HASTA.includes(hoja.q) ? hoja.q : 'fan', B = BORRAR_HASTA[q], max = F.maxBorrarHasta(q, h), conSaldo = F.VISTAS.includes(q);
     const finAnterior = F.sumarDias(h.slice(0, 7) + '-01', -1);
     if (!F.esFecha(hoja.hasta) || hoja.hasta > max) hoja.hasta = finAnterior < max ? finAnterior : max;
     const cancelar = '<div class="c-pila"><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>';
@@ -1445,20 +1436,20 @@ function contenidoHoja() {
     const P = F.planBorrarHasta(D.cuentas, q === 'mesadas' ? [] : movsParaBorrar().movs, D.mesadas, q, hoja.hasta, h);
     html += `<p>Elimina ${B.que} del día que elijas y de los anteriores.</p>` +
       campo('Borrar hasta el', `<input type="date" name="hasta-dia" value="${hoja.hasta}" max="${max}" required>`) +
-      (q === 'fan' || q === 'copec' ? '<p class="c-ayuda">Se puede elegir hasta ayer.</p>' : '');
+      (conSaldo ? '<p class="c-ayuda">Se puede elegir hasta ayer.</p>' : '');
     if (!P.n) return html + `<p>No hay ${B.que} hasta el ${fechaLarga(hoja.hasta)}.</p>` + cancelar;
     const rango = P.primera === P.ultima ? 'Del ' + fechaLarga(P.primera) : 'Del ' + fechaLarga(P.primera) + ' al ' + fechaLarga(P.ultima);
-    const montos = q === 'fan' || q === 'copec' ? 'salidas ' + F.pesos(P.salidas) + (P.entradas ? ' y entradas ' + F.pesos(P.entradas) : '') : 'por ' + F.pesos(P.salidas);
+    const montos = conSaldo ? 'salidas ' + F.pesos(P.salidas) + (P.entradas ? ' y entradas ' + F.pesos(P.entradas) : '') : 'por ' + F.pesos(P.salidas);
     html += `<div class="c-ext-total d-vidrio"><span>Se borran</span><b>${P.n} ${F.plural(P.n, 'registro', 'registros')}</b></div><p>${rango}, ${montos}.</p>`;
     const partes = Object.keys(P.partes);
     if (partes.length > 1) html += '<ul class="d-lista d-vidrio">' + partes.map((k) => fila({ titulo: esc(ETQ_PARTE[k] || F.NOMBRE_TIPO[k] || k), valor: String(P.partes[k]) })).join('') + '</ul>';
     if (P.saldo) html += `<p>El saldo de partida de ${NOMBRE[q]} pasa al ${F.fechaCorta(P.corte)} con ${F.pesos(P.saldo.monto)}, lo que tenía ese día: el saldo de hoy es el mismo.</p>`;
-    else if ((q === 'fan' || q === 'copec') && (F.cuenta(D.cuentas, q) || {}).saldo_inicial) html += `<p>El saldo de hoy no cambia: esos movimientos son anteriores al saldo de partida de ${NOMBRE[q]}.</p>`;
+    else if (conSaldo && (F.cuenta(D.cuentas, q) || {}).saldo_inicial) html += `<p>El saldo de hoy no cambia: esos movimientos son anteriores al saldo de partida de ${NOMBRE[q]}.</p>`;
     html += `<p class="c-ayuda c-ayuda--hoja">${B.nota} Cada borrado queda en el historial de GitHub.</p>`;
     return html + `<div class="c-pila"><button type="button" class="d-boton c-boton-peligro" data-a="borrar-hasta" data-confirmar="Toca de nuevo para borrar">Borrar ${P.n} ${F.plural(P.n, 'registro', 'registros')}</button><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">Cancelar</button></div>`;
   }
   if (t === 'pegar-aviso') {
-    // FAN, Master o Copec: el texto del correo va a domesticas-api y lo lee la tarea «Leer avisos» (ver enviarAviso)
+    // FAN, BCH, Master o Copec: el texto del correo va a domesticas-api y lo lee la tarea «Leer avisos» (ver enviarAviso)
     const q = F.CUENTAS_AVISO.includes(hoja.q) ? hoja.q : 'fan', p = hoja.paso;
     const cerrarB = (txt) => `<div class="c-pila"><button type="button" class="d-boton d-boton--discreto" data-a="cerrar">${txt || 'Cerrar'}</button></div>`;
     const lista = (ms) => '<ul class="d-lista d-vidrio">' + ms.map((m) => filaMov(m, { h, conCuenta: true })).join('') + '</ul>';
@@ -1474,8 +1465,8 @@ function contenidoHoja() {
     if (p === 'tarde') return html + (hoja.repetido
       ? '<p>Ese mismo texto ya se había enviado antes y no apareció ningún movimiento nuevo: puede que el lector no lo reconozca. Anótalo con «Anotar».</p>'
       : '<p>El aviso quedó guardado, pero el movimiento todavía no aparece. La tarea que lee los avisos a veces tarda más: revisa en unos minutos. Si no aparece, puede que el lector no reconozca el texto; en ese caso, anótalo con «Anotar».</p>') + cerrarB();
-    const de = { fan: 'del Banco de Chile (compra o giro con cargo a la cuenta)', master: 'del Banco de Chile (compra con la tarjeta, pago o devolución)', copec: 'de Copec Pay (carga bip! o compra con la Tarjeta digital)' }[q];
-    const ejemplo = { fan: 'Te informamos que se ha realizado una compra por $… con cargo a Cuenta ****…', master: 'Te informamos que se ha realizado una compra por $… con Tarjeta de Crédito ****…', copec: 'Tu compra en Carga bip! se realizó con éxito…' }[q];
+    const de = { fan: 'del Banco de Chile (compra o giro con cargo a la cuenta)', bch: 'del Banco de Chile (transferencia, traspaso entre tus cuentas, pago de tarjeta o pago de cuentas)', master: 'del Banco de Chile (compra con la tarjeta, pago o devolución)', copec: 'de Copec Pay (carga bip! o compra con la Tarjeta digital)' }[q];
+    const ejemplo = { fan: 'Te informamos que se ha realizado una compra por $… con cargo a Cuenta ****…', bch: 'Te informamos que has realizado una Transferencia…', master: 'Te informamos que se ha realizado una compra por $… con Tarjeta de Crédito ****…', copec: 'Tu compra en Carga bip! se realizó con éxito…' }[q];
     html += `<form data-f="pegar-aviso"><p>Copia el texto del correo de aviso ${de} y pégalo aquí. Se lee igual que cuando el correo llega solo y queda en la cuenta que corresponde.</p>`;
     if (!llave) html += '<p class="c-error">Este iPhone no está conectado. Conéctalo en Ajustes para enviar avisos.</p>';
     html += `<label class="c-campo"><span>Texto del aviso</span><textarea name="texto" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${esc(ejemplo)}">${esc(hoja.texto || '')}</textarea></label>` +
@@ -1483,20 +1474,22 @@ function contenidoHoja() {
     return html + pie('Enviar aviso') + '</form>';
   }
   if (t === 'ayuda') return '<h2>Cómo funciona Finanzas</h2>' +
-    '<h3>Ingresos y gastos del mes</h3><p>El primer cuadro del Resumen. <b>Ingresos</b>: los que anotas con «Nuevo registro» (tipo Ingreso). <b>Gastos</b> = lo que salió de FAN y de Copec (compras, giros y cargas, menos las devoluciones) + las transferencias a otras personas, que llegan con el aviso de transferencia del banco + los pagos de Master + los pagos de cuota de Mis créditos que suman a gasto + los gastos que anotas con «Nuevo registro» (tipo Gasto). <b>Disponible</b> = ingresos − gastos.</p><p>Las compras con Master y LiderBCI no suman porque son tarjetas de crédito: lo que suma es el pago de la tarjeta. El comprobante de pago de Master llega solo y queda como pago en Master (baja lo que falta por pagar) y como gasto del mes; el pago en dólares solo como gasto. Las transferencias a tus propias cuentas, los depósitos en FAN y los abonos a Copec tampoco: es dinero que pasa de una cuenta tuya a otra. Al tocar ingresos o gastos se abre el detalle, con los meses anteriores.</p>' +
-    '<h3>FAN y Copec</h3><p>Saldo = el saldo que ajustaste, más lo que entró y menos lo que salió desde ese momento. Las compras y giros de FAN y los cargos de Copec llegan solos con los avisos; los depósitos y abonos se anotan con +. FAN sigue una sola cuenta: los avisos de otra terminación no cuentan.</p>' +
-    '<h3>Pegar aviso</h3><p>En FAN, Master y Copec, para cuando un correo de aviso no llegó solo. Copia el texto del correo del Banco de Chile o de Copec Pay, pégalo en «Pegar aviso» y envíalo: se lee igual que el correo que envía Atajos, con el mismo lector, y el movimiento aparece en uno o dos minutos en la cuenta que corresponde (también un pago de Master o una transferencia). Si ya hay un movimiento con la misma fecha y el mismo monto, la app lo muestra antes de enviar.</p>' +
-    '<h3>Master</h3><p>Se lleva igual que el estado de cuenta del banco, por facturaciones: cada una va del día siguiente al cierre anterior hasta su cierre. Empieza desde un estado de cuenta (el de noviembre 2026) y desde ahí suma lo que llega por aviso o se anota.</p>' +
+    '<h3>Disponible</h3><p>El primer cuadro del Resumen: lo que hay en las dos cuentas del Banco de Chile, <b>FAN + BCH</b>, con el saldo de cada una (al tocarlo se abre la cuenta). Copec va aparte. «Añadir movimiento» anota un movimiento en cualquier cuenta; por omisión, en BCH.</p>' +
+    '<h3>FAN, BCH y Copec</h3><p>Saldo = el saldo que ajustaste, más lo que entró y menos lo que salió desde ese momento. FAN y BCH siguen una sola cuenta cada una: los avisos de otra terminación no cuentan.</p>' +
+    '<p><b>BCH</b> es la cuenta corriente. Llegan solos, con los avisos del banco: las transferencias a otras personas, los traspasos a tus otras cuentas (a FAN «entre tus cuentas», a Copec Pay, Mercado Pago, BancoEstado o Prex), los pagos de tarjeta (el de Master también baja lo que falta por pagar en Master), los pagos de cuentas por Servipag y las transferencias que otras personas te hacen a BCH. Las cuotas de los créditos que se pagan desde BCH se anotan solas al registrarlas en Créditos. El sueldo y los demás ingresos se anotan con «Ingreso».</p>' +
+    '<p>Un traspaso de BCH a FAN o a Copec sale de BCH y entra en la otra cuenta con el mismo aviso. Si ya lo habías anotado a mano en FAN o Copec, el mismo día y por el mismo monto, no se anota otra vez.</p>' +
+    '<h3>Pegar aviso</h3><p>En FAN, BCH, Master y Copec, para cuando un correo de aviso no llegó solo. Copia el texto del correo del Banco de Chile o de Copec Pay, pégalo en «Pegar aviso» y envíalo: se lee igual que el correo que envía Atajos, con el mismo lector, y el movimiento aparece en uno o dos minutos en la cuenta que corresponde. Si ya hay un movimiento con la misma fecha y el mismo monto, la app lo muestra antes de enviar.</p>' +
+    '<h3>Master</h3><p>Se lleva igual que el estado de cuenta del banco, por facturaciones: cada una va del día siguiente al cierre anterior hasta su cierre. Empieza desde un estado de cuenta (el de noviembre 2026) y desde ahí suma lo que llega por aviso o se anota. En el Resumen se ve lo que suma la facturación en curso.</p>' +
     '<p><b>Total a pagar</b> = saldo anterior (el monto facturado de la facturación anterior) − pagos + compras Titular + compras Adicional + cuotas + cargos − abonos. Es la misma cuenta del banco.</p>' +
     '<p><b>Compras en cuotas</b>: no son de Titular ni de Adicional. Ocupan todo su monto en el cupo desde la compra y se cobran una cuota por facturación, desde la siguiente a la de la compra (en el estado de cuenta de la compra aparecen como 00/03). Si tienen interés, anota el valor de la cuota.</p>' +
-    '<p><b>Pagos y abonos</b>: un pago es el pago de la tarjeta; un abono es una devolución o reversa de una compra. Los dos bajan la deuda, pero van en bloques distintos.</p>' +
+    '<p><b>Pagos y abonos</b>: un pago es el pago de la tarjeta, y sale de BCH (si lo anotas a mano en Master, también se anota en BCH); un abono es una devolución o reversa de una compra. Los dos bajan la deuda, pero van en bloques distintos.</p>' +
     '<p><b>Cerrar la facturación</b>: cuando llega el estado de cuenta, copia el monto facturado y el cupo utilizado. Si no cuadran con lo calculado, el extracto muestra la diferencia. Disponible = cupo − utilizado.</p>' +
     '<h3>LiderBCI</h3><p>Se anota a mano. Total del periodo = compras − abonos y devoluciones. Puntos: 6 % en Lider, nada en Jumbo, Unimarc, Tottus, Santa Isabel, El 9 y Don Salva, y 1 % en el resto. Al pagar, «Cerrar periodo» guarda los puntos y deja el total en cero. Al tocar «Puntos» en el recuadro se abre su detalle, con los canjes y ajustes.</p>' +
     '<h3>Pagos del mes</h3><p>La lista de pagos de cada mes, en dos secciones. Avisa los pendientes de inicio de mes desde el día 5 y los de mitad de mes desde el 20.</p>' +
-    '<h3>Mesadas</h3><p>Los aportes a Piti y Emi, con su asunto. En el Resumen se ve lo entregado en el mes.</p><p>Las transferencias a ellas se anotan solas como mesada: la primera vez que llega una transferencia a alguien, en Mesadas (o al tocarla) se dice si es de Piti, de Emi o de nadie, y se recuerda. Las mesadas no se suman a los gastos, porque la transferencia ya cuenta como gasto.</p>' +
-    '<h3>Mis créditos</h3><p>Los pagos de cuota de los créditos marcados «Sus pagos suman a los gastos del mes» (en «Editar datos») suman a los gastos, por el monto en pesos que anotas al registrar el pago. Los que pagas por transferencia van sin marcar, porque la transferencia ya cuenta.</p><p>Al tocar un crédito se abre su página: cuotas pagadas en el anillo, deuda pagada en la barra, detalle y pagos registrados. Se vuelve con «Mis créditos» arriba a la izquierda o deslizando desde el borde izquierdo.</p><p>Se ingresan a mano. Saldo = valor presente de las cuotas que faltan con la tasa del crédito (la anual se divide por 12), más el ajuste; cada crédito se redondea a $10.000 y el total de consumo a $100.000. El hipotecario va en UF y no se suma al total. Las deudas con abonos no tienen interés: pendiente menos abonos.</p>' +
-    '<h3>Borrar meses anteriores</h3><p>En Ajustes → Datos. Eliges hasta qué mes borrar y se eliminan los movimientos de ese mes y de los anteriores (de todas las cuentas y los ingresos, gastos y transferencias), sin cambiar lo que se ve hoy: el saldo de partida de FAN y Copec pasa al día 1 del mes siguiente con el saldo de ese día, y se quedan los movimientos que todavía cuentan (los de LiderBCI del periodo abierto y, en Master, los de la facturación en curso, los que cuentan en el cupo utilizado y las compras en cuotas que se siguen cobrando). Los estados de cuenta de Master de esos meses quedan solo con el monto facturado. Pagos del mes, Mesadas y Mis créditos no se tocan.</p>' +
-    '<h3>Borrar hasta una fecha</h3><p>En FAN y Copec (al final de sus movimientos), en Mesadas (al final del historial) y en los gastos de «Ingresos y gastos». Eliges un día y se borran los registros de ese día y de los anteriores. <b>FAN y Copec</b>: todos sus movimientos; si el saldo de partida era anterior, pasa al día siguiente con el saldo que tenía la cuenta, así el saldo de hoy no cambia (por eso se puede elegir hasta ayer). <b>Mesadas</b>: los aportes a Piti y Emi; las transferencias de las que vinieron siguen como gasto y no se vuelven a anotar como mesada. <b>Gastos</b>: los gastos anotados, los pagos de tarjeta que llegan como gasto y las transferencias; los ingresos se quedan, y los aportes de Mesadas que vinieron de esas transferencias también.</p>' +
+    '<h3>Mesadas</h3><p>Los aportes a Piti y Emi, con su asunto. En el Resumen se ve lo entregado en el mes.</p><p>Las transferencias a Josefina o Emilia se preguntan una por una (no todas son mesada); las demás quedan como «no es mesada» sin preguntar. Las mesadas no cambian los saldos: la transferencia ya salió de BCH.</p>' +
+    '<h3>Créditos</h3><p>En la barra de abajo. Los pagos de cuota de los créditos marcados «Se paga desde BCH» (en «Editar datos») se anotan también en BCH, por el monto en pesos que anotas al registrar el pago; «Quitar el último pago» lo quita de los dos lados. Los que pagas por transferencia van sin marcar, porque la transferencia ya sale de BCH con su aviso.</p><p>Al tocar un crédito se abre su página: cuotas pagadas en el anillo, deuda pagada en la barra, detalle y pagos registrados. Se vuelve con «Créditos» arriba a la izquierda o deslizando desde el borde izquierdo.</p><p>Se ingresan a mano. Saldo = valor presente de las cuotas que faltan con la tasa del crédito (la anual se divide por 12), más el ajuste; cada crédito se redondea a $10.000 y el total de consumo a $100.000. El hipotecario va en UF y no se suma al total. Las deudas con abonos no tienen interés: pendiente menos abonos.</p>' +
+    '<h3>Borrar meses anteriores</h3><p>En Ajustes → Datos. Eliges hasta qué mes borrar y se eliminan los movimientos de ese mes y de los anteriores, de todas las cuentas, sin cambiar lo que se ve hoy: el saldo de partida de FAN, BCH y Copec pasa al día 1 del mes siguiente con el saldo de ese día, y se quedan los movimientos que todavía cuentan (los de LiderBCI del periodo abierto y, en Master, los de la facturación en curso, los que cuentan en el cupo utilizado y las compras en cuotas que se siguen cobrando). Los estados de cuenta de Master de esos meses quedan solo con el monto facturado. Pagos del mes, Mesadas y Créditos no se tocan.</p>' +
+    '<h3>Borrar hasta una fecha</h3><p>En FAN, BCH y Copec (al final de sus movimientos) y en Mesadas (al final del historial). Eliges un día y se borran los registros de ese día y de los anteriores. <b>FAN, BCH y Copec</b>: todos sus movimientos; si el saldo de partida era anterior, pasa al día siguiente con el saldo que tenía la cuenta, así el saldo de hoy no cambia (por eso se puede elegir hasta ayer). <b>Mesadas</b>: los aportes a Piti y Emi; las transferencias de las que vinieron siguen en BCH y no se vuelven a anotar como mesada.</p>' +
     '<h3>Dónde se guarda</h3><p>En GitHub (pablocarvallo/datos), a través de la función domesticas-api, con la llave de este iPhone. Sin conexión, los cambios esperan en el iPhone.</p>' +
     '<div class="c-pila"><button class="d-boton d-boton--discreto" data-a="cerrar">Cerrar</button></div>';
   return '';
@@ -1616,23 +1609,22 @@ const QUEDAN = {
   'liderbci-periodo': ['movimiento de LiderBCI del periodo abierto', 'movimientos de LiderBCI del periodo abierto'],
 };
 // Borrar hasta una fecha (F.planBorrarHasta): textos de cada sección y nombre de cada clase de registro
+const NOTA_CUENTA = 'Se borran todos los de esos días, también los anteriores al saldo de partida. Si después llega un aviso con fecha de esos días, queda antes del saldo y no lo cambia.';
 const BORRAR_HASTA = {
-  fan: { titulo: 'Borrar movimientos de FAN', que: 'los movimientos de FAN',
-    nota: 'Se borran todos los de esos días, también los anteriores al saldo de partida, y sus gastos dejan de verse en «Ingresos y gastos». Si después llega un aviso con fecha de esos días, queda antes del saldo y no lo cambia.' },
-  copec: { titulo: 'Borrar movimientos de Copec', que: 'los movimientos de Copec',
-    nota: 'Se borran todos los de esos días, también los anteriores al saldo de partida, y sus gastos dejan de verse en «Ingresos y gastos». Si después llega un aviso con fecha de esos días, queda antes del saldo y no lo cambia.' },
+  fan: { titulo: 'Borrar movimientos de FAN', que: 'los movimientos de FAN', nota: NOTA_CUENTA },
+  bch: { titulo: 'Borrar movimientos de BCH', que: 'los movimientos de BCH', nota: NOTA_CUENTA + ' Los aportes de Mesadas que vinieron de transferencias se quedan.' },
+  copec: { titulo: 'Borrar movimientos de Copec', que: 'los movimientos de Copec', nota: NOTA_CUENTA },
   mesadas: { titulo: 'Borrar aportes de Mesadas', que: 'los aportes a Piti y Emi',
-    nota: 'Lo entregado a cada hija baja en lo que se borra. Las transferencias de las que vinieron algunos aportes siguen como gasto en «Ingresos y gastos» y no se vuelven a anotar como mesada.' },
-  gastos: { titulo: 'Borrar gastos', que: 'los gastos anotados, los pagos de tarjeta que llegan como gasto y las transferencias',
-    nota: 'Los ingresos se quedan. Los gastos de FAN y Copec se borran en cada cuenta; los pagos de Master y los de Mis créditos no se borran aquí. Los aportes de Mesadas que vinieron de transferencias se quedan.' },
+    nota: 'Lo entregado a cada hija baja en lo que se borra. Las transferencias de las que vinieron algunos aportes siguen en BCH y no se vuelven a anotar como mesada.' },
 };
-const ETQ_PARTE = { compra: 'Compras', giro: 'Giros', deposito: 'Depósitos', devolucion: 'Devoluciones', abono: 'Abonos', cargo: 'Cargos', otros: 'Gastos anotados', tarjetas: 'Pagos de tarjeta', transferencias: 'Transferencias' };
+const ETQ_PARTE = { compra: 'Compras', giro: 'Giros', deposito: 'Depósitos', devolucion: 'Devoluciones', abono: 'Abonos', cargo: 'Cargos', gasto: 'Gastos anotados', ingreso: 'Ingresos',
+  transferencia: 'Transferencias', traspaso: 'Traspasos', pago_tarjeta: 'Pagos de tarjeta', pago_cuenta: 'Pagos de cuentas', credito: 'Cuotas de créditos', recibida: 'Transferencias recibidas' };
 // Los movimientos de los meses cargados y de los que hay en GitHub (hoja.meses), y los meses anteriores al actual que
 // tienen alguno
 function movsParaBorrar() {
   const actual = hoy().slice(0, 7);
   const meses = [...new Set(mesesNecesarios().concat((hoja && hoja.meses) || []))].sort();
-  return { movs: meses.flatMap((ym) => vista(F.archivoMes(ym))), conRegistros: meses.filter((ym) => ym < actual && vista(F.archivoMes(ym)).length) };
+  return { movs: F.normalizar(meses.flatMap((ym) => vista(F.archivoMes(ym)))), conRegistros: meses.filter((ym) => ym < actual && vista(F.archivoMes(ym)).length) };
 }
 // Al abrir la hoja: la lista de meses guardados en GitHub y los que este iPhone no tiene cargados
 async function prepararBorrado() {
@@ -1712,7 +1704,7 @@ async function revisarAviso() {
     await sincronizar(true);
     if (enHoja(e.n)) { hoja.paso = 'listo'; hoja.nuevos = nuevos; repintarHoja(); return; }
     const m = nuevos[0];
-    avisar(nuevos.length === 1 ? 'Aviso anotado' : nuevos.length + ' movimientos anotados', nuevos.length === 1 ? (m.cuenta === 'flujo' ? F.NOMBRE_TIPO[m.tipo] : NOMBRE[m.cuenta]) + ' · ' + m.comercio + ' ' + montoTxt(m) : 'Desde el aviso pegado');
+    avisar(nuevos.length === 1 ? 'Aviso anotado' : nuevos.length + ' movimientos anotados', nuevos.length === 1 ? (NOMBRE[m.cuenta] || m.cuenta) + ' · ' + m.comercio + ' ' + montoTxt(m) : 'Desde el aviso pegado');
     return;
   }
   if (Date.now() >= e.hasta) {
@@ -1722,6 +1714,28 @@ async function revisarAviso() {
     return;
   }
   e.timer = setTimeout(revisarAviso, ESPERA_AVISO.cada);
+}
+
+/* ---------- Movimientos que van juntos ---------- */
+// El pago de Master anotado a mano lleva su salida de BCH (F.salidaPagoMaster), con id «bch|<id del pago>»: se anota,
+// se corrige o se quita junto con el pago. Si el pago deja de ser pago, su salida se quita.
+function ligarPagoMaster(previo, mov) {
+  const D = datos(), id = F.idMovPagoMaster(mov.id), antes = D.movs.find((x) => x.id === id);
+  if (antes && (mov.tipo !== 'pago' || F.mesDe(antes) !== F.mesDe(mov))) hacer(F.archivoMes(F.mesDe(antes)), { tipo: 'borrarMovimiento', idMov: id }, 'quita la salida de BCH de un pago de Master');
+  if (mov.tipo !== 'pago') return;
+  // Un pago antiguo (de antes de la 1.14.0) que se corrige sin cambiar el monto ni la fecha no se agrega a BCH
+  if (previo && !antes && previo.tipo === 'pago' && previo.monto === mov.monto && previo.fecha === mov.fecha) return;
+  hacer(F.archivoMes(F.mesDe(mov)), { tipo: 'movimiento', mov: F.salidaPagoMaster(mov) }, 'pago de Master en BCH: ' + F.pesos(mov.monto));
+}
+// Quitar el último pago (clase «p») o abono («a») de un crédito y, si estaba, su salida de BCH
+function deshacerCredito(idCredito, clase) {
+  const c = (vista('creditos.json').creditos || []).find((x) => x.id === idCredito);
+  if (!c) return;
+  const lista = (clase === 'p' ? c.pagos : c.abonos) || [], i = lista.length - 1;
+  hacer('creditos.json', { tipo: clase === 'p' ? 'deshacerPago' : 'deshacerAbono', idCredito }, clase === 'p' ? 'quita el último pago de un crédito' : 'quita el último abono de una deuda');
+  if (i < 0) return;
+  const id = F.idMovCredito(c.id, clase, i), m = datos().movs.find((x) => x.id === id);
+  if (m) hacer(F.archivoMes(F.mesDe(m)), { tipo: 'borrarMovimiento', idMov: id }, 'quita de BCH ' + m.comercio);
 }
 
 /* ---------- Navegación ---------- */
@@ -1783,13 +1797,8 @@ const ACCIONES = {
     }
   },
   'aviso-igual'() { if (hoja && hoja.tipo === 'pegar-aviso') enviarAviso(true); },
-  'flujo-ver'(el) { if (!hoja) return; flujoYm = el.dataset.m === hoy().slice(0, 7) ? null : el.dataset.m; repintarHoja(); $('hoja').scrollTop = 0; },
-  // Anotar un ingreso o un gasto (cuenta «flujo»), desde el Resumen o desde la hoja de ingresos y gastos.
-  // «Nuevo registro» (Resumen) no trae tipo: abre en Gasto y en la hoja se elige Ingreso o Gasto.
-  'anotar-flujo'(el) {
-    const volver = hoja && hoja.tipo === 'flujo' ? 'flujo' : null, tipo = el.dataset.tipo;
-    abrirHoja('mov', { v: { cuenta: 'flujo', tipo: tipo === 'ingreso' ? 'ingreso' : 'gasto' }, volver, nuevoRegistro: !tipo });
-  },
+  // «Añadir movimiento» (Resumen): abre en BCH; en la hoja se elige la cuenta y el tipo
+  'anotar-mov'() { abrirHoja('mov', { v: { cuenta: 'bch' } }); },
   reabrir() {
     if (!hoja || !hoja.f) return;
     const f = hoja.f;
@@ -1806,18 +1815,17 @@ const ACCIONES = {
     guardarLS(CL.ui, ui); window.scrollTo(0, 0); render();
   },
   cuenta(el) { ui.cuenta = el.dataset.c; guardarLS(CL.ui, ui); render(); },
-  anotar() { abrirHoja(ui.tab === 'mesadas' ? 'aporte' : ui.tab === 'creditos' ? 'credito' : 'mov'); },
+  anotar() { abrirHoja(ui.tab === 'mesadas' ? 'aporte' : ui.tab === 'creditos' ? 'credito' : 'mov'); },   // en el Resumen, el movimiento abre en BCH
   ayuda() { abrirHoja('ayuda'); },
   hoja(el) {
-    if (el.dataset.h === 'flujo' && !hoja) flujoYm = null;   // desde el Resumen, el mes actual
     abrirHoja(el.dataset.h, { id: el.dataset.id || null, s: el.dataset.s || null, f: el.dataset.f || null, q: el.dataset.q || null, v: el.dataset.cuenta ? { cuenta: el.dataset.cuenta } : null, volver: el.dataset.volver || null });
   },
   hija(el) { ui.hija = el.dataset.v; guardarLS(CL.ui, ui); render(); },
   sugerencia(el) { const i = $('hoja').querySelector('input[name="asunto"]'); if (i) i.value = el.dataset.v; },
-  'deshacer-pago'(el) { hacer('creditos.json', { tipo: 'deshacerPago', idCredito: el.dataset.id }, 'quita el último pago de un crédito'); avisar('Pago quitado'); },
-  'deshacer-abono'(el) { hacer('creditos.json', { tipo: 'deshacerAbono', idCredito: el.dataset.id }, 'quita el último abono de una deuda'); avisar('Abono quitado'); },
-  // «Cancelar» en un movimiento abierto desde «Ingresos y gastos» vuelve a esa hoja
-  cerrar(el) { if (hoja && hoja.volver === 'flujo' && el && el.closest && el.closest('#hoja')) abrirHoja('flujo'); else cerrarHoja(); },
+  // Quitar el último pago o abono de un crédito; si salió de BCH, también se quita de BCH
+  'deshacer-pago'(el) { deshacerCredito(el.dataset.id, 'p'); avisar('Pago quitado'); },
+  'deshacer-abono'(el) { deshacerCredito(el.dataset.id, 'a'); avisar('Abono quitado'); },
+  cerrar() { cerrarHoja(); },
   abrir(el) { window.open(el.dataset.url, '_blank', 'noopener'); },
   'mes-anterior'() {
     const meses = mesesNecesarios();
@@ -1832,9 +1840,12 @@ const ACCIONES = {
   borrar() {
     const t = hoja.tipo;
     if (t === 'mov') {
-      const m = datos().movs.find((x) => x.id === hoja.id);
+      const D = datos(), m = D.movs.find((x) => x.id === hoja.id);
       if (m) hacer(F.archivoMes(F.mesDe(m)), { tipo: 'borrarMovimiento', idMov: m.id }, 'elimina ' + (m.comercio || m.tipo) + ' de ' + NOMBRE[m.cuenta]);
-      if (m && F.aporteDeMovimiento(datos().mesadas, m.id)) hacer('mesadas.json', { tipo: 'mesadaTransferencia', mov: m, hija: '' }, 'quita la mesada de una transferencia eliminada');
+      if (m && F.aporteDeMovimiento(D.mesadas, m.id)) hacer('mesadas.json', { tipo: 'mesadaTransferencia', mov: m, hija: '' }, 'quita la mesada de una transferencia eliminada');
+      // El pago de Master anotado a mano se lleva su salida de BCH
+      const ligado = m && m.cuenta === 'master' && m.tipo === 'pago' ? D.movs.find((x) => x.id === F.idMovPagoMaster(m.id)) : null;
+      if (ligado) hacer(F.archivoMes(F.mesDe(ligado)), { tipo: 'borrarMovimiento', idMov: ligado.id }, 'elimina la salida de BCH del pago de Master');
     } else if (t === 'puntos') hacer('cuentas.json', { tipo: 'borrarPuntos', idMov: hoja.id }, 'elimina movimiento de puntos');
     else if (t === 'pago') hacer('pagos.json', { tipo: 'pagoBorrar', idPago: hoja.id }, 'elimina un pago');
     else if (t === 'aporte') hacer('mesadas.json', { tipo: 'borrarAporte', idAporte: hoja.id }, 'elimina un aporte');
@@ -1857,15 +1868,14 @@ const ACCIONES = {
       hacer(a, { tipo: 'borrarMovimientos', ids: P.ids[a] }, 'borra ' + k + ' ' + F.plural(k, 'movimiento', 'movimientos') + ' de ' + mesAno(a.slice(12, 19)));
     });
     extra = extra.filter((ym) => ym >= desde); guardarLS(CL.extra, extra);
-    if (flujoYm && flujoYm < desde) flujoYm = null;
     cerrarHoja(); render();
     avisar('Meses anteriores borrados', P.n + ' ' + F.plural(P.n, 'registro', 'registros') + ' hasta ' + mesAno(hasta));
   },
-  // Borrar hasta una fecha (FAN, Copec, Mesadas o Gastos): primero el saldo de partida de FAN o Copec, después los
+  // Borrar hasta una fecha (FAN, BCH, Copec o Mesadas): primero el saldo de partida de la cuenta, después los
   // movimientos de cada mes o los aportes, por id. El plan se arma de nuevo con lo último que hay.
   'borrar-hasta'() {
     if (!hoja || hoja.tipo !== 'borrar-hasta' || !F.esFecha(hoja.hasta)) return;
-    const h = hoy(), q = hoja.q, hasta = hoja.hasta, cuando2 = 'hasta el ' + fechaLarga(hasta), nombre = q === 'gastos' ? 'Gastos' : q === 'mesadas' ? 'Mesadas' : NOMBRE[q];
+    const h = hoy(), q = hoja.q, hasta = hoja.hasta, cuando2 = 'hasta el ' + fechaLarga(hasta), nombre = q === 'mesadas' ? 'Mesadas' : NOMBRE[q];
     const P = F.planBorrarHasta(vista('cuentas.json'), q === 'mesadas' ? [] : movsParaBorrar().movs, vista('mesadas.json'), q, hasta, h);
     if (!P.n) return;
     if (P.saldo) hacer('cuentas.json', { tipo: 'borrarMeses', saldos: { [q]: P.saldo }, previos: { [q]: P.previo }, facturaciones: [], fecha: h }, 'borra ' + nombre + ' ' + cuando2 + ': nuevo saldo de partida');
@@ -2031,12 +2041,12 @@ const FORMULARIOS = {
       delete mov.prox; delete mov.cuotas_total;
     } else { delete mov.titular; delete mov.cuotas; delete mov.prox; delete mov.primera; delete mov.valor_cuota; delete mov.cuotas_total; }
     if (previo && F.mesDe(previo) !== F.mesDe(mov)) hacer(F.archivoMes(F.mesDe(previo)), { tipo: 'borrarMovimiento', idMov: previo.id }, 'mueve ' + mov.comercio + ' de mes');
-    const donde = cuenta === 'flujo' ? '' : ' en ' + NOMBRE[cuenta];
-    hacer(F.archivoMes(F.mesDe(mov)), { tipo: 'movimiento', mov }, (previo ? 'corrige ' : 'anota ') + F.NOMBRE_TIPO[mov.tipo].toLowerCase() + donde + ': ' + mov.comercio + ' ' + F.pesos(mov.monto));
+    hacer(F.archivoMes(F.mesDe(mov)), { tipo: 'movimiento', mov }, (previo ? 'corrige ' : 'anota ') + F.NOMBRE_TIPO[mov.tipo].toLowerCase() + ' en ' + NOMBRE[cuenta] + ': ' + mov.comercio + ' ' + F.pesos(mov.monto));
     if (F.esTransferencia(mov) && f.mesada) guardarMesada(mov, f.mesada.value, !!(f.recordar && f.recordar.checked));
-    if (cuenta === 'flujo') flujoYm = F.mesDe(mov) === h.slice(0, 7) ? null : F.mesDe(mov);
-    if (hoja.volver === 'flujo') abrirHoja('flujo'); else cerrarHoja();
-    avisar(previo ? 'Cambios guardados' : cuenta === 'flujo' ? F.NOMBRE_TIPO[mov.tipo] + ' anotado' : 'Movimiento anotado', (cuenta === 'flujo' ? (mov.tipo === 'ingreso' ? 'Ingresos' : 'Gastos') + ' de ' + F.nombreMes(F.mesDe(mov)) : NOMBRE[cuenta]) + ' · ' + (F.signo(mov) > 0 ? '+' : '−') + F.pesos(mov.monto));
+    // Un pago de Master anotado a mano también sale de BCH (el que llega por aviso ya trae los dos movimientos)
+    if (cuenta === 'master' && mov.origen === 'manual') ligarPagoMaster(previo, mov);
+    cerrarHoja();
+    avisar(previo ? 'Cambios guardados' : 'Movimiento anotado', NOMBRE[cuenta] + ' · ' + (F.signo(mov) > 0 ? '+' : '−') + F.pesos(mov.monto) + (cuenta === 'master' && mov.tipo === 'pago' && !previo ? ' · también sale de BCH' : ''));
   },
   ajustar(f) {
     const id = ui.cuenta, monto = montoDe(f.monto.value), h = hoy();
@@ -2087,26 +2097,37 @@ const FORMULARIOS = {
     hacer('mesadas.json', { tipo: 'aporte', aporte }, (previo ? 'corrige aporte a ' : 'aporte a ') + aporte.hija + ': ' + aporte.asunto + ' ' + F.pesos(monto));
     cerrarHoja(); avisar(previo ? 'Cambios guardados' : 'Aporte anotado', aporte.hija + ' · ' + F.pesos(monto));
   },
+  // Pago de cuota y abono: si el crédito se paga desde BCH, también se anota la salida en BCH (F.movimientoCredito)
   'pago-cuota'(f) {
-    const fecha = f.fecha.value, monto = f.monto ? montoDe(f.monto.value) : null;
-    if (f.monto && !(monto > 0)) return errorHoja('Escribe el monto pagado en pesos: suma a los gastos del mes.');
-    if (!F.esFecha(fecha)) return errorHoja('Indica la fecha del pago.');
-    hacer('creditos.json', { tipo: 'pagoCuota', idCredito: hoja.id, fecha, ...(monto > 0 ? { monto } : {}) }, 'pago de cuota ' + fecha + (monto > 0 ? ' ' + F.pesos(monto) : ''));
-    cerrarHoja(); avisar('Pago registrado', monto > 0 ? 'Suma ' + F.pesos(monto) + ' a los gastos de ' + F.nombreMes(fecha.slice(0, 7)) : '');
+    const fecha = f.fecha.value, monto = f.monto ? montoDe(f.monto.value) : null, h = hoy();
+    if (f.monto && !(monto > 0)) return errorHoja('Escribe el monto pagado en pesos: se descuenta de BCH.');
+    if (!F.esFecha(fecha) || fecha > h) return errorHoja('Indica la fecha del pago.');
+    const c = (vista('creditos.json').creditos || []).find((x) => x.id === hoja.id);
+    if (!c) return;
+    const i = (c.pagos || []).length, num = Math.min(c.plazo, (c.pagadas_inicial || 0) + i + 1);
+    hacer('creditos.json', { tipo: 'pagoCuota', idCredito: c.id, fecha, ...(monto > 0 ? { monto } : {}) }, 'pago de cuota ' + fecha + (monto > 0 ? ' ' + F.pesos(monto) : ''));
+    const bch = F.pagaDesdeBch(c) && monto > 0;
+    if (bch) hacer(F.archivoMes(fecha.slice(0, 7)), { tipo: 'movimiento', mov: F.movimientoCredito(c, 'p', i, { fecha, hora: fecha === h ? ahoraHM() : '', monto, num }) }, 'cuota ' + num + ' de ' + c.nombre + ' en BCH: ' + F.pesos(monto));
+    cerrarHoja(); avisar('Pago registrado', bch ? 'Sale ' + F.pesos(monto) + ' de BCH' : '');
   },
   'abono-credito'(f) {
-    const monto = montoDe(f.monto.value), fecha = f.fecha.value;
+    const monto = montoDe(f.monto.value), fecha = f.fecha.value, h = hoy();
     if (!(monto > 0)) return errorHoja('Escribe el monto del abono.');
-    if (!F.esFecha(fecha)) return errorHoja('Indica la fecha del abono.');
-    hacer('creditos.json', { tipo: 'abonoCredito', idCredito: hoja.id, abono: { fecha, monto } }, 'abono de ' + F.pesos(monto));
-    cerrarHoja(); avisar('Abono registrado');
+    if (!F.esFecha(fecha) || fecha > h) return errorHoja('Indica la fecha del abono.');
+    const c = (vista('creditos.json').creditos || []).find((x) => x.id === hoja.id);
+    if (!c) return;
+    const i = (c.abonos || []).length;
+    hacer('creditos.json', { tipo: 'abonoCredito', idCredito: c.id, abono: { fecha, monto } }, 'abono de ' + F.pesos(monto));
+    const bch = F.pagaDesdeBch(c);
+    if (bch) hacer(F.archivoMes(fecha.slice(0, 7)), { tipo: 'movimiento', mov: F.movimientoCredito(c, 'a', i, { fecha, hora: fecha === h ? ahoraHM() : '', monto }) }, 'abono a ' + c.nombre + ' en BCH: ' + F.pesos(monto));
+    cerrarHoja(); avisar('Abono registrado', bch ? 'Sale ' + F.pesos(monto) + ' de BCH' : '');
   },
   credito(f) {
     const dec = (v) => { const t = String(v || '').trim().replace(/\s|%|\$/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; };
     const nombre = String(f.nombre.value || '').trim().slice(0, 40), tipo = f.tipo.value;
     if (!nombre) return errorHoja('Escribe el nombre del crédito.');
     const previo = hoja.id ? (vista('creditos.json').creditos || []).find((c) => c.id === hoja.id) : null;
-    const c = Object.assign({}, previo || { id: F.nuevoId('cr'), pagos: [], abonos: [], creado: Date.now() }, { nombre, tipo, moneda: tipo === 'hipotecario' ? 'UF' : 'CLP', suma_gasto: !!(f.suma_gasto && f.suma_gasto.checked) });
+    const c = Object.assign({}, previo || { id: F.nuevoId('cr'), pagos: [], abonos: [], creado: Date.now() }, { nombre, tipo, moneda: tipo === 'hipotecario' ? 'UF' : 'CLP', paga_bch: !!(f.paga_bch && f.paga_bch.checked) });
     if (tipo === 'abonos') {
       const mi = montoDe(f.monto_inicial.value), pb = montoDe(f.pendiente_base.value);
       if (!(mi > 0)) return errorHoja('Escribe el monto inicial de la deuda.');
@@ -2166,7 +2187,7 @@ function alCambiar(ev) {
   if (fc && ev.target.name === 'tipo' && ev.type === 'change') {
     hoja.v = {}; ['nombre', 'cuota', 'plazo', 'pagadas_inicial', 'tasa', 'ajuste', 'monto_inicial', 'pendiente_base'].forEach((k) => { if (fc[k]) hoja.v[k] = fc[k].value; });
     hoja.v.tipo = ev.target.value; if (fc.tasa_tipo) hoja.v.tasa_tipo = fc.tasa_tipo.value;
-    if (fc.suma_gasto) hoja.v.suma_gasto = fc.suma_gasto.checked;
+    if (fc.paga_bch) hoja.v.paga_bch = fc.paga_bch.checked;
     repintarHoja(); return;
   }
   // Estado de cuenta: cambiar la fecha de cierre de la facturación en curso
@@ -2202,26 +2223,27 @@ document.addEventListener('input', alCambiar);
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarHoja(); });
 
 /* ---------- Pintar ---------- */
-const PESTANAS = [['resumen', 'resumen', 'Resumen'], ['cuentas', 'cuentas', 'Cuentas'], ['pagos', 'pagos', 'Pagos'], ['ajustes', 'ajustes', 'Ajustes']];
+const PESTANAS = [['resumen', 'resumen', 'Resumen'], ['cuentas', 'cuentas', 'Cuentas'], ['creditos', 'moneda', 'Créditos'], ['pagos', 'pagos', 'Pagos'], ['ajustes', 'ajustes', 'Ajustes']];
 const VISTAS = ['resumen', 'cuentas', 'pagos', 'ajustes', 'mesadas', 'creditos', 'credito'];
 const volverA = (tab, texto) => `<button class="c-volver" data-a="tab" data-t="${tab}">${ico('volver', 16)}${texto}</button>`;
 function cabecera(cr) {
   const h = hoy();
-  const t = { resumen: [F.tituloMes(h.slice(0, 7)), 'Finanzas'], cuentas: ['FAN, Master, LiderBCI y Copec', 'Cuentas'], pagos: ['Pagos del mes', 'Pagos'], ajustes: ['Finanzas ' + F.VERSION, 'Ajustes'],
-    mesadas: [volverA('resumen', 'Resumen'), 'Mesadas'], creditos: [volverA('resumen', 'Resumen'), 'Mis créditos'], credito: [volverA('creditos', 'Mis créditos'), cr ? esc(cr.nombre) : ''] }[ui.tab];
+  const t = { resumen: [F.tituloMes(h.slice(0, 7)), 'Finanzas'], cuentas: ['FAN, BCH, Copec, LiderBCI y Master', 'Cuentas'], pagos: ['Pagos del mes', 'Pagos'], ajustes: ['Finanzas ' + F.VERSION, 'Ajustes'],
+    mesadas: [volverA('resumen', 'Resumen'), 'Mesadas'], creditos: ['Consumo, hipotecario y deudas', 'Créditos'], credito: [volverA('creditos', 'Créditos'), cr ? esc(cr.nombre) : ''] }[ui.tab];
   const h1 = ui.tab === 'credito' ? `<h1 class="c-h1-detalle${cr && cr.nombre.length > 16 ? ' c-h1-largo' : ''}">` : '<h1>';
   return `<div><span class="d-antetitulo">${t[0]}</span>${h1}${t[1]}</h1></div><div class="d-acciones"><button class="d-boton-circular" data-a="ayuda" aria-label="Ayuda">${ico('ayuda', 20)}</button></div>`;
 }
 function render() {
   if (!VISTAS.includes(ui.tab)) ui.tab = 'resumen';
+  if (!NOMBRE[ui.cuenta]) ui.cuenta = 'fan';
   // La página de un crédito que ya no existe (se eliminó, aquí o en otro iPhone) vuelve a la lista
   const cr = ui.tab === 'credito' ? creditoActual() : null;
   if (ui.tab === 'credito' && !cr) { ui.tab = 'creditos'; guardarLS(CL.ui, ui); }
   document.body.classList.toggle('en-detalle', ui.tab === 'credito');
   $('cabecera').innerHTML = cabecera(cr);
   $('vista').innerHTML = { resumen: vistaResumen, cuentas: vistaCuentas, pagos: vistaPagos, ajustes: vistaAjustes, mesadas: vistaMesadas, creditos: vistaCreditos, credito: vistaCredito }[ui.tab]();
-  $('barraSup').textContent = { resumen: 'Finanzas', cuentas: NOMBRE[ui.cuenta], pagos: 'Pagos del mes', ajustes: 'Ajustes', mesadas: 'Mesadas', creditos: 'Mis créditos', credito: cr ? cr.nombre : '' }[ui.tab];
-  const activa = ['mesadas', 'creditos', 'credito'].includes(ui.tab) ? 'resumen' : ui.tab;
+  $('barraSup').textContent = { resumen: 'Finanzas', cuentas: NOMBRE[ui.cuenta], pagos: 'Pagos del mes', ajustes: 'Ajustes', mesadas: 'Mesadas', creditos: 'Créditos', credito: cr ? cr.nombre : '' }[ui.tab];
+  const activa = ui.tab === 'mesadas' ? 'resumen' : ui.tab === 'credito' ? 'creditos' : ui.tab;
   $('pestanas').innerHTML = PESTANAS.map(([id, ic, t]) => `<button data-a="tab" data-t="${id}"${activa === id ? ' aria-current="page"' : ''}>${ico(ic)}${t}</button>`).join('');
 }
 function aplicarPrefs() {
