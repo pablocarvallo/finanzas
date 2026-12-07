@@ -31,7 +31,7 @@ Resumen, Cuentas, Créditos, Pagos y Ajustes (la barra de abajo, desde la 1.14.0
   estimado. Al tocar un crédito se abre su página a pantalla completa (sin la barra de pestañas): saldo, anillo con las
   cuotas pagadas (o la parte abonada), barra de la deuda pagada, detalle, pagos o abonos registrados y sus botones.
   «‹ Créditos» o deslizar desde el borde izquierdo vuelve a la lista.
-- **Ajustes**: conexión, traer datos de las apps antiguas, apariencia (skin Vidrio o Tinta electrónica, tema y vidrio) y
+- **Ajustes**: conexión, traer datos de las apps antiguas, apariencia (skin Vidrio, Tinta electrónica o Blanco y negro, tema y vidrio) y
   datos: copiar respaldo y **borrar meses anteriores** (ver «Reglas»).
 
 Gastos médicos queda fuera de Finanzas: es una app independiente (pablocarvallo/cigna), por decisión del 24 nov 2026.

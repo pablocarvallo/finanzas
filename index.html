@@ -21,17 +21,18 @@
     document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
     // Skin (Ajustes → Apariencia): «vidrio» es el diseño de siempre; los demás están en el bloque D27:SKINS
     if (p.skin && p.skin !== 'vidrio') document.documentElement.setAttribute('data-skin', p.skin);
-    if (p.skin === 'tinta') {
+    var tc = { tinta: ['#efede6', '#0d0d0c'], bn: ['#ffffff', '#000000'] }[p.skin];
+    if (tc) {
       var ms = document.querySelectorAll('meta[name="theme-color"]');
-      for (var i = 0; i < ms.length; i++) { ms[i].setAttribute('data-vidrio', ms[i].content); ms[i].content = /dark/.test(ms[i].media) ? '#0d0d0c' : '#efede6'; }
+      for (var i = 0; i < ms.length; i++) { ms[i].setAttribute('data-vidrio', ms[i].content); ms[i].content = /dark/.test(ms[i].media) ? tc[1] : tc[0]; }
     }
   })();
 </script>
 <style>
 /*D27:TOKENS:START*/
 /* Domésticas 27 — tokens (generado de tokens.json del sistema de diseño). Tema con data-theme="light" | "dark" en <html>. */
-:root,[data-theme="light"]{--fondo:#f2f4f8;--superficie:#ffffff;--superficie-2:#f7f8fb;--vidrio:rgba(255,255,255,0.58);--vidrio-tintado:rgba(255,255,255,0.88);--vidrio-brillo:rgba(255,255,255,0.95);--vidrio-borde:rgba(10,18,40,0.12);--tinta:#0b1220;--tinta-2:#556074;--tinta-3:#8a93a6;--separador:rgba(11,18,32,0.09);--relleno:rgba(118,128,150,0.14);--finanzas-texto:#1f5eff;--finanzas-relleno:#1f5eff;--finanzas-sobre:#ffffff;--finanzas-hi:#2f62fa;--finanzas-lo:#1436b4;--finanzas-brillo:rgba(47,98,250,0.2);--casa-texto:#0a7c76;--casa-relleno:#0a827a;--casa-sobre:#ffffff;--casa-hi:#0a827a;--casa-lo:#065a55;--casa-brillo:rgba(16,163,155,0.2);--noche-texto:#5a4bda;--noche-relleno:#5a4bda;--noche-sobre:#ffffff;--noche-hi:#6a5cf0;--noche-lo:#3a2bb8;--noche-brillo:rgba(106,92,240,0.18);--reloj-rojo:#e5484d;--consulta-texto:#b45309;--consulta-relleno:#f5a00f;--consulta-sobre:#1a1205;--consulta-hi:#ffb547;--consulta-lo:#f59e0b;--consulta-brillo:rgba(245,158,11,0.2);--juegos-texto:#2a2e37;--juegos-relleno:#2a2e37;--juegos-sobre:#ffffff;--juegos-hi:#3a3f4a;--juegos-lo:#15171c;--juegos-brillo:rgba(42,46,55,0.1);--positivo:#0e7a42;--negativo:#d92d3a;--aviso:#9a5b00;--aviso-relleno:#ffb224;--sombra-vidrio:inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 0.5px rgba(10,18,40,0.12), 0 10px 30px rgba(10,18,40,0.1);--sombra-flotante:inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 0.5px rgba(10,18,40,0.14), 0 18px 40px rgba(10,18,40,0.18);--sombra-heroe:inset 0 1px 0 rgba(255,255,255,0.35), 0 16px 36px rgba(20,54,180,0.22)}
-[data-theme="dark"]{--fondo:#05070c;--superficie:#121826;--superficie-2:#1a2131;--vidrio:rgba(30,37,54,0.52);--vidrio-tintado:rgba(20,25,37,0.9);--vidrio-brillo:rgba(255,255,255,0.3);--vidrio-borde:rgba(0,0,0,0.6);--tinta:#f2f5fb;--tinta-2:#a3adc2;--tinta-3:#6e7891;--separador:rgba(255,255,255,0.1);--relleno:rgba(150,160,185,0.18);--finanzas-texto:#5b8bff;--finanzas-brillo:rgba(91,139,255,0.26);--casa-texto:#4fd6cc;--casa-brillo:rgba(79,214,204,0.2);--noche-texto:#9c92ff;--noche-brillo:rgba(156,146,255,0.18);--consulta-texto:#ffb547;--consulta-brillo:rgba(255,181,71,0.16);--juegos-texto:#e8eaee;--juegos-relleno:#e8eaee;--juegos-sobre:#0b1220;--juegos-brillo:rgba(232,234,238,0.08);--positivo:#3dd68c;--negativo:#ff6b6b;--aviso:#ffb224;--sombra-vidrio:inset 0 1px 0 rgba(255,255,255,0.18), 0 0 0 0.5px rgba(0,0,0,0.6), 0 12px 32px rgba(0,0,0,0.45);--sombra-flotante:inset 0 1px 0 rgba(255,255,255,0.22), 0 0 0 0.5px rgba(0,0,0,0.7), 0 18px 44px rgba(0,0,0,0.6);--sombra-heroe:inset 0 1px 0 rgba(255,255,255,0.25), 0 16px 40px rgba(0,0,0,0.5)}
+:root,[data-theme="light"]{--fondo:#f2f4f8;--superficie:#ffffff;--superficie-2:#f7f8fb;--vidrio:rgba(255,255,255,0.58);--vidrio-tintado:rgba(255,255,255,0.88);--vidrio-brillo:rgba(255,255,255,0.95);--vidrio-borde:rgba(10,18,40,0.12);--tinta:#0b1220;--tinta-2:#556074;--tinta-3:#8a93a6;--separador:rgba(11,18,32,0.09);--relleno:rgba(118,128,150,0.14);--finanzas-texto:#1f5eff;--finanzas-relleno:#1f5eff;--finanzas-sobre:#ffffff;--finanzas-hi:#2f62fa;--finanzas-lo:#1436b4;--finanzas-brillo:rgba(47,98,250,0.2);--casa-texto:#0a7c76;--casa-relleno:#0a827a;--casa-sobre:#ffffff;--casa-hi:#0a827a;--casa-lo:#065a55;--casa-brillo:rgba(16,163,155,0.2);--noche-texto:#5a4bda;--noche-relleno:#5a4bda;--noche-sobre:#ffffff;--noche-hi:#6a5cf0;--noche-lo:#3a2bb8;--noche-brillo:rgba(106,92,240,0.18);--reloj-rojo:#e5484d;--consulta-texto:#b45309;--consulta-relleno:#f5a00f;--consulta-sobre:#1a1205;--consulta-hi:#ffb547;--consulta-lo:#f59e0b;--consulta-brillo:rgba(245,158,11,0.2);--juegos-texto:#2a2e37;--juegos-relleno:#2a2e37;--juegos-sobre:#ffffff;--juegos-hi:#3a3f4a;--juegos-lo:#15171c;--juegos-brillo:rgba(42,46,55,0.1);--regalos-texto:#c2185b;--regalos-relleno:#d81b60;--regalos-sobre:#ffffff;--regalos-hi:#d92a66;--regalos-lo:#9c1247;--regalos-brillo:rgba(216,27,96,0.16);--ahorro-texto:#047857;--ahorro-relleno:#047857;--ahorro-sobre:#ffffff;--ahorro-hi:#0b8f68;--ahorro-lo:#035c45;--ahorro-brillo:rgba(5,150,105,0.16);--positivo:#0e7a42;--negativo:#d92d3a;--aviso:#9a5b00;--aviso-relleno:#ffb224;--sombra-vidrio:inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 0.5px rgba(10,18,40,0.12), 0 10px 30px rgba(10,18,40,0.1);--sombra-flotante:inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 0.5px rgba(10,18,40,0.14), 0 18px 40px rgba(10,18,40,0.18);--sombra-heroe:inset 0 1px 0 rgba(255,255,255,0.35), 0 16px 36px rgba(20,54,180,0.22)}
+[data-theme="dark"]{--fondo:#05070c;--superficie:#121826;--superficie-2:#1a2131;--vidrio:rgba(30,37,54,0.52);--vidrio-tintado:rgba(20,25,37,0.9);--vidrio-brillo:rgba(255,255,255,0.3);--vidrio-borde:rgba(0,0,0,0.6);--tinta:#f2f5fb;--tinta-2:#a3adc2;--tinta-3:#6e7891;--separador:rgba(255,255,255,0.1);--relleno:rgba(150,160,185,0.18);--finanzas-texto:#5b8bff;--finanzas-brillo:rgba(91,139,255,0.26);--casa-texto:#4fd6cc;--casa-brillo:rgba(79,214,204,0.2);--noche-texto:#9c92ff;--noche-brillo:rgba(156,146,255,0.18);--consulta-texto:#ffb547;--consulta-brillo:rgba(255,181,71,0.16);--juegos-texto:#e8eaee;--juegos-relleno:#e8eaee;--juegos-sobre:#0b1220;--juegos-brillo:rgba(232,234,238,0.08);--regalos-texto:#ff7aa2;--regalos-brillo:rgba(255,122,162,0.16);--ahorro-texto:#34d399;--ahorro-brillo:rgba(52,211,153,0.15);--positivo:#3dd68c;--negativo:#ff6b6b;--aviso:#ffb224;--sombra-vidrio:inset 0 1px 0 rgba(255,255,255,0.18), 0 0 0 0.5px rgba(0,0,0,0.6), 0 12px 32px rgba(0,0,0,0.45);--sombra-flotante:inset 0 1px 0 rgba(255,255,255,0.22), 0 0 0 0.5px rgba(0,0,0,0.7), 0 18px 44px rgba(0,0,0,0.6);--sombra-heroe:inset 0 1px 0 rgba(255,255,255,0.25), 0 16px 40px rgba(0,0,0,0.5)}
 :root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--radius-s:10px;--radius-m:16px;--radius-tarjeta:26px;--radius-heroe:32px;--radius-icono:23%;--radius-capsula:999px;--desenfoque-vidrio:28px;--saturacion-vidrio:180%;--desenfoque-barra:20px;--font-sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;--font-rounded:ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif}
 /*D27:TOKENS:END*/
 /*D27:COMP:START*/
@@ -46,6 +47,8 @@
 [data-app="casa"] { --acento: var(--casa-texto); --acento-relleno: var(--casa-relleno); --acento-sobre: var(--casa-sobre); --acento-hi: var(--casa-hi); --acento-lo: var(--casa-lo); --acento-brillo: var(--casa-brillo); }
 [data-app="noche"] { --acento: var(--noche-texto); --acento-relleno: var(--noche-relleno); --acento-sobre: var(--noche-sobre); --acento-hi: var(--noche-hi); --acento-lo: var(--noche-lo); --acento-brillo: var(--noche-brillo); }
 [data-app="consulta"] { --acento: var(--consulta-texto); --acento-relleno: var(--consulta-relleno); --acento-sobre: var(--consulta-sobre); --acento-hi: var(--consulta-hi); --acento-lo: var(--consulta-lo); --acento-brillo: var(--consulta-brillo); }
+[data-app="regalos"] { --acento: var(--regalos-texto); --acento-relleno: var(--regalos-relleno); --acento-sobre: var(--regalos-sobre); --acento-hi: var(--regalos-hi); --acento-lo: var(--regalos-lo); --acento-brillo: var(--regalos-brillo); }
+[data-app="ahorro"] { --acento: var(--ahorro-texto); --acento-relleno: var(--ahorro-relleno); --acento-sobre: var(--ahorro-sobre); --acento-hi: var(--ahorro-hi); --acento-lo: var(--ahorro-lo); --acento-brillo: var(--ahorro-brillo); }
 [data-app="juegos"] { --acento: var(--juegos-texto); --acento-relleno: var(--juegos-relleno); --acento-sobre: var(--juegos-sobre); --acento-hi: var(--juegos-hi); --acento-lo: var(--juegos-lo); --acento-brillo: var(--juegos-brillo); }
 
 /* Intensidad del vidrio, como el control de iOS 27: «claro» (por defecto) o «tintado». */
@@ -156,6 +159,14 @@
 .d-fila .d-valor { font: 600 17px/22px var(--font-rounded); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .d-valor--positivo { color: var(--positivo); }
 .d-valor--negativo { color: var(--negativo); }
+
+/* ---------- Elegir una de varias opciones (como los skins en Ajustes): fila con marca a la derecha ---------- */
+.d-opcion { appearance: none; border: 0; width: 100%; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.d-opcion:active { background: var(--relleno); }
+.d-opcion .d-marca { flex: none; width: 22px; height: 22px; color: var(--acento); visibility: hidden; }
+.d-opcion[aria-pressed="true"] .d-marca { visibility: visible; }
+.d-opcion .d-texto strong { white-space: normal; }
+.d-lista.d-lista--opciones > li + li::before { left: var(--space-4); }
 
 /* ---------- Control segmentado ---------- */
 .d-segmentos { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-capsula); background: var(--relleno); }
@@ -476,7 +487,8 @@ body.en-detalle .c-contenido { padding-bottom: calc(40px + env(safe-area-inset-b
    Sin data-skin (o «vidrio») la app se ve con el diseño de vidrio de siempre. Este bloque va al final del CSS de cada
    app (después de APP), para poder ajustar también las piezas propias (c-*). Las reglas de cada skin empiezan con
    [data-skin="…"], así que no tocan el diseño por omisión. Para agregar un skin: sus variables, sus ajustes de
-   componentes y una opción más en Ajustes de cada app. */
+   componentes, una opción más en Ajustes de cada app (lista SKINS) y su color de barra de estado (theme-color).
+   Skins: «tinta» (Tinta electrónica) y «bn» (Blanco y negro). */
 
 /* ===================== Tinta electrónica ===================== */
 /* Como un lector de libros electrónicos (Kindle): papel gris cálido, tinta negra, letra con serifa, líneas finas en vez
@@ -490,6 +502,8 @@ html[data-skin="tinta"] {
   --casa-texto: var(--tinta); --casa-relleno: var(--tinta); --casa-sobre: var(--superficie); --casa-hi: var(--tinta); --casa-lo: var(--tinta); --casa-brillo: transparent;
   --noche-texto: var(--tinta); --noche-relleno: var(--tinta); --noche-sobre: var(--superficie); --noche-hi: var(--tinta); --noche-lo: var(--tinta); --noche-brillo: transparent;
   --consulta-texto: var(--tinta); --consulta-relleno: var(--tinta); --consulta-sobre: var(--superficie); --consulta-hi: var(--tinta); --consulta-lo: var(--tinta); --consulta-brillo: transparent;
+  --regalos-texto: var(--tinta); --regalos-relleno: var(--tinta); --regalos-sobre: var(--superficie); --regalos-hi: var(--tinta); --regalos-lo: var(--tinta); --regalos-brillo: transparent;
+  --ahorro-texto: var(--tinta); --ahorro-relleno: var(--tinta); --ahorro-sobre: var(--superficie); --ahorro-hi: var(--tinta); --ahorro-lo: var(--tinta); --ahorro-brillo: transparent;
   --juegos-texto: var(--tinta); --juegos-relleno: var(--tinta); --juegos-sobre: var(--superficie); --juegos-hi: var(--tinta); --juegos-lo: var(--tinta); --juegos-brillo: transparent;
   --reloj-rojo: var(--tinta); --positivo: var(--tinta); --negativo: var(--tinta); --aviso: var(--tinta); --aviso-relleno: var(--tinta-3);
   --sombra-vidrio: 0 0 0 1px var(--linea); --sombra-flotante: 0 0 0 1.5px var(--tinta); --sombra-heroe: 0 0 0 2px var(--tinta);
@@ -586,6 +600,23 @@ html[data-skin="tinta"][data-theme="dark"] {
 [data-skin="tinta"] [data-app="consulta"] .c-fecha { background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); }
 [data-skin="tinta"] [data-app="consulta"] .c-avance, [data-skin="tinta"] [data-app="consulta"] .c-barra { background: transparent; box-shadow: inset 0 0 0 1px var(--tinta-3); }
 
+/* Regalos: avatares, barras de presupuesto, cajas de fecha y fotos, con borde en vez de relleno */
+[data-skin="tinta"] [data-app="regalos"] .c-avatar { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--tinta); }
+[data-skin="tinta"] [data-app="regalos"] .c-mini-barra { background: transparent; box-shadow: inset 0 0 0 1px var(--tinta-3); }
+[data-skin="tinta"] [data-app="regalos"] .c-mini-barra i { background: var(--tinta); }
+[data-skin="tinta"] [data-app="regalos"] .c-mini-barra--neg i { background: repeating-linear-gradient(45deg, var(--tinta) 0 3px, transparent 3px 5px); }
+[data-skin="tinta"] [data-app="regalos"] .c-dia, [data-skin="tinta"] [data-app="regalos"] .c-miniatura,
+[data-skin="tinta"] [data-app="regalos"] .c-foto { background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); }
+[data-skin="tinta"] [data-app="regalos"] .c-persona:active { transform: none; background: var(--relleno); }
+
+/* Ahorro: avatares, barras de avance y recuadros con borde en vez de relleno; el área del gráfico, más tenue */
+[data-skin="tinta"] [data-app="ahorro"] .c-avatar { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--tinta); }
+[data-skin="tinta"] [data-app="ahorro"] .c-mini-barra { background: transparent; box-shadow: inset 0 0 0 1px var(--tinta-3); }
+[data-skin="tinta"] [data-app="ahorro"] .c-mini-barra i { background: var(--tinta); }
+[data-skin="tinta"] [data-app="ahorro"] .c-grafico .c-area { opacity: .06; }
+[data-skin="tinta"] [data-app="ahorro"] .c-hija:active { transform: none; background: var(--relleno); }
+[data-skin="tinta"] [data-app="ahorro"] .c-recuadro { background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); }
+
 /* Imágenes (portadas, afiches, logos) en escala de grises */
 [data-skin="tinta"] img, [data-skin="tinta"] .c-plogo, [data-skin="tinta"] .c-poster { filter: grayscale(1) contrast(1.06); }
 [data-skin="tinta"][data-theme="dark"] img, [data-skin="tinta"][data-theme="dark"] .c-poster { filter: grayscale(1) brightness(.88); }
@@ -593,6 +624,204 @@ html[data-skin="tinta"][data-theme="dark"] {
 /* La tinta electrónica no se anima: los cambios aparecen de una vez */
 [data-skin="tinta"] *, [data-skin="tinta"] *::before, [data-skin="tinta"] *::after { transition: none !important; animation: none !important; }
 [data-skin="tinta"] .c-cargando::before { border: 2px dotted var(--tinta); }
+
+/* ===================== Blanco y negro ===================== */
+/* Solo blanco y negro, sin grises: fondo blanco, tinta negra y bordes negros de 2 px con las esquinas de iOS 27. Sin
+   vidrio, sin sombras y sin colores con significado: los estados se distinguen por forma y peso (punto lleno, punto
+   hueco, pieza invertida, negrita). La tarjeta principal va en negro con letra blanca. Letra SF Pro; las cifras grandes,
+   en SF Pro Display liviana. Las fotos conservan su color y las animaciones se mantienen. En oscuro todo se invierte.
+   --bn-papel y --bn-tinta son los dos únicos colores; las piezas invertidas (tarjeta principal, aviso flotante, fila
+   tocada) cambian entre ellos las variables de tinta y fondo para que su contenido se vea al revés. */
+html[data-skin="bn"] {
+  --bn-papel: #ffffff; --bn-tinta: #000000;
+  --fondo: var(--bn-papel); --superficie: var(--bn-papel); --superficie-2: var(--bn-papel);
+  --vidrio: var(--bn-papel); --vidrio-tintado: var(--bn-papel); --vidrio-brillo: transparent; --vidrio-borde: var(--bn-tinta);
+  --tinta: var(--bn-tinta); --tinta-2: var(--bn-tinta); --tinta-3: var(--bn-tinta); --separador: var(--bn-tinta); --relleno: transparent;
+  --finanzas-texto: var(--bn-tinta); --finanzas-relleno: var(--bn-tinta); --finanzas-sobre: var(--bn-papel); --finanzas-hi: var(--bn-tinta); --finanzas-lo: var(--bn-tinta); --finanzas-brillo: transparent;
+  --casa-texto: var(--bn-tinta); --casa-relleno: var(--bn-tinta); --casa-sobre: var(--bn-papel); --casa-hi: var(--bn-tinta); --casa-lo: var(--bn-tinta); --casa-brillo: transparent;
+  --noche-texto: var(--bn-tinta); --noche-relleno: var(--bn-tinta); --noche-sobre: var(--bn-papel); --noche-hi: var(--bn-tinta); --noche-lo: var(--bn-tinta); --noche-brillo: transparent;
+  --consulta-texto: var(--bn-tinta); --consulta-relleno: var(--bn-tinta); --consulta-sobre: var(--bn-papel); --consulta-hi: var(--bn-tinta); --consulta-lo: var(--bn-tinta); --consulta-brillo: transparent;
+  --regalos-texto: var(--bn-tinta); --regalos-relleno: var(--bn-tinta); --regalos-sobre: var(--bn-papel); --regalos-hi: var(--bn-tinta); --regalos-lo: var(--bn-tinta); --regalos-brillo: transparent;
+  --ahorro-texto: var(--bn-tinta); --ahorro-relleno: var(--bn-tinta); --ahorro-sobre: var(--bn-papel); --ahorro-hi: var(--bn-tinta); --ahorro-lo: var(--bn-tinta); --ahorro-brillo: transparent;
+  --juegos-texto: var(--bn-tinta); --juegos-relleno: var(--bn-tinta); --juegos-sobre: var(--bn-papel); --juegos-hi: var(--bn-tinta); --juegos-lo: var(--bn-tinta); --juegos-brillo: transparent;
+  --reloj-rojo: var(--bn-tinta); --positivo: var(--bn-tinta); --negativo: var(--bn-tinta); --aviso: var(--bn-tinta); --aviso-relleno: var(--bn-tinta);
+  --bn-borde: 2px; --bn-borde-fino: 1.5px;
+  --sombra-vidrio: inset 0 0 0 var(--bn-borde) var(--bn-tinta); --sombra-flotante: inset 0 0 0 var(--bn-borde) var(--bn-tinta); --sombra-heroe: none;
+  --desenfoque-vidrio: 0px; --desenfoque-barra: 0px; --saturacion-vidrio: 100%;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-rounded: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  color-scheme: light;
+}
+html[data-skin="bn"][data-theme="dark"] { --bn-papel: #000000; --bn-tinta: #ffffff; color-scheme: dark; }
+
+/* Piezas invertidas: negro con letra blanca (en oscuro, al revés). Su contenido lee las variables cambiadas. */
+[data-skin="bn"] .d-heroe, [data-skin="bn"] .c-toast.d-aviso, [data-skin="bn"] .c-fila:active, [data-skin="bn"] a.d-fila:active,
+[data-skin="bn"] .d-opcion:active, [data-skin="bn"] [data-app="regalos"] .c-dia--neg {
+  --fondo: var(--bn-tinta); --superficie: var(--bn-tinta); --superficie-2: var(--bn-tinta); --vidrio: var(--bn-tinta); --vidrio-tintado: var(--bn-tinta);
+  --tinta: var(--bn-papel); --tinta-2: var(--bn-papel); --tinta-3: var(--bn-papel); --separador: var(--bn-papel); --vidrio-borde: var(--bn-papel);
+  --acento: var(--bn-papel); --acento-relleno: var(--bn-papel); --acento-sobre: var(--bn-tinta); --acento-hi: var(--bn-papel); --acento-lo: var(--bn-papel);
+  --positivo: var(--bn-papel); --negativo: var(--bn-papel); --aviso: var(--bn-papel); --aviso-relleno: var(--bn-papel); --c-serie: var(--bn-papel);
+  color: var(--bn-papel); background: var(--bn-tinta);
+}
+
+/* Lienzo, vidrio y barras: planos y blancos, con borde negro */
+[data-skin="bn"] .d-app { background: var(--fondo); --c-serie: var(--tinta); --c-dolar: var(--tinta); --c-cobre: var(--tinta); }
+[data-skin="bn"] .d-vidrio::before { display: none; }
+[data-skin="bn"] .d-vidrio, [data-skin="bn"] .d-barra, [data-skin="bn"] .d-aviso, [data-skin="bn"] .d-boton--vidrio,
+[data-skin="bn"] .d-boton-circular, [data-skin="bn"] .d-cabecera--fija, [data-skin="bn"] .c-barra-sup, [data-skin="bn"] .c-hoja {
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-skin="bn"] .d-cabecera--fija, [data-skin="bn"] .c-barra-sup { background: var(--fondo); box-shadow: 0 var(--bn-borde) 0 var(--tinta); }
+[data-skin="bn"] .c-desvanecer { background: linear-gradient(to bottom, transparent, var(--fondo) 55%); }
+
+/* Letra: SF Pro con jerarquía por tamaño y peso; cifras grandes en SF Pro Display liviana */
+[data-skin="bn"] .d-cabecera h1 { letter-spacing: -0.6px; }
+[data-skin="bn"] .d-fila .d-texto strong { font-weight: 500; }
+[data-skin="bn"] .d-fila .d-valor, [data-skin="bn"] .d-anillo b { font-weight: 500; }
+[data-skin="bn"] .d-heroe .d-cifra-grande { font-weight: 300; letter-spacing: -1px; }
+[data-skin="bn"] .d-heroe .d-cifra-grande.c-cifra-texto { font-weight: 600; letter-spacing: -0.3px; }
+[data-skin="bn"] .d-heroe .d-pie b { font-weight: 500; }
+[data-skin="bn"] .c-dona-centro b, [data-skin="bn"] .c-grande b, [data-skin="bn"] .c-par b, [data-skin="bn"] .c-resumen-nf b,
+[data-skin="bn"] .c-ano-centro b, [data-skin="bn"] .c-precio-detalle, [data-skin="bn"] .c-ext-total b { font-weight: 300; letter-spacing: -0.6px; }
+[data-skin="bn"] .c-cifra b, [data-skin="bn"] .c-tile-val, [data-skin="bn"] .c-cuenta-cifra, [data-skin="bn"] .c-persona .c-cifra,
+[data-skin="bn"] .c-hija .c-cifra { font-weight: 400; letter-spacing: -0.4px; }
+[data-skin="bn"] .c-dia b, [data-skin="bn"] .c-ano-n, [data-skin="bn"] .c-stat b, [data-skin="bn"] .c-tip b { font-weight: 500; }
+
+/* Enlaces de texto: subrayados, porque no hay color que los distinga */
+[data-skin="bn"] .d-seccion a, [data-skin="bn"] .c-pasos a, [data-skin="bn"] .c-nota a, [data-skin="bn"] .c-hoja p a {
+  color: var(--tinta); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+
+/* Botones: negro lleno o con borde; al tocarlos se invierten */
+[data-skin="bn"] .d-boton { box-shadow: none; }
+[data-skin="bn"] .d-boton:active { background: var(--fondo); color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] .d-boton--discreto, [data-skin="bn"] .c-mini--discreto { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] .d-boton--discreto:active, [data-skin="bn"] .c-mini--discreto:active { background: var(--tinta); color: var(--fondo); }
+[data-skin="bn"] .d-boton--vidrio, [data-skin="bn"] .d-boton-circular { background: var(--superficie); color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] .d-boton-circular--acento, [data-skin="bn"] .d-boton-circular:active { background: var(--tinta); color: var(--fondo); }
+[data-skin="bn"] .c-mini:active { background: var(--fondo); color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] .c-boton-peligro { background: transparent; color: var(--tinta); box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+[data-skin="bn"] .c-peligro { font-weight: 600; }
+[data-skin="bn"] .d-boton:focus-visible, [data-skin="bn"] .d-boton-circular:focus-visible, [data-skin="bn"] .d-barra button:focus-visible { outline-color: var(--tinta); }
+
+/* Tarjeta principal: negra, sin brillo ni sombra */
+[data-skin="bn"] .d-heroe::after { display: none; }
+[data-skin="bn"] .d-heroe .d-etiqueta { opacity: 1; }
+[data-skin="bn"] .d-heroe .d-barra-avance { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde-fino) currentColor; }
+[data-skin="bn"] .d-heroe .c-pie-boton svg { opacity: 1; }
+
+/* Listas: separadores negros de 1 px; iconos en cuadro negro con el dibujo en blanco */
+[data-skin="bn"] .d-fila + .d-fila::before, [data-skin="bn"] .d-lista > li + li::before { height: 1px; }
+[data-skin="bn"] .d-fila .d-cuadro, [data-skin="bn"] .c-cuenta-ico, [data-skin="bn"] .c-banda .d-cuadro, [data-skin="bn"] .c-pronto .d-cuadro,
+[data-skin="bn"] .c-visto .d-cuadro { color: var(--fondo); background: var(--tinta); box-shadow: none; }
+[data-skin="bn"] .d-opcion .d-marca { color: var(--tinta); }
+
+/* Control segmentado y pestañas: marco negro; la opción elegida, en negativo */
+[data-skin="bn"] .d-segmentos { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] .d-segmentos button[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); box-shadow: none; }
+[data-skin="bn"] .d-barra { background: var(--superficie); }
+[data-skin="bn"] .d-barra button[aria-current="page"] { background: var(--tinta); color: var(--fondo); box-shadow: none; }
+
+/* Estados sin color: punto lleno (al día), punto hueco (aviso) y pieza invertida o negrita (vencido o error) */
+[data-skin="bn"] .d-anillo .d-pista { stroke: var(--tinta); stroke-width: 1px; }
+[data-skin="bn"] .d-anillo--aviso .d-pista { stroke-dasharray: 2 3; }
+[data-skin="bn"] .d-anillo--aviso .d-arco { stroke-linecap: butt; }
+[data-skin="bn"] .d-anillo--vencido b { font-weight: 700; }
+[data-skin="bn"] .d-chip { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] .d-chip--aviso::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+[data-skin="bn"] .d-chip--negativo { background: var(--tinta); color: var(--fondo); font-weight: 700; }
+[data-skin="bn"] .d-chip--acento { font-weight: 700; }
+[data-skin="bn"] .d-aviso .d-punto, [data-skin="bn"] .c-toast .d-punto { background: var(--tinta); box-shadow: none; }
+[data-skin="bn"] .c-toast--error .d-punto { background: transparent; box-shadow: inset 0 0 0 2px var(--tinta); }
+[data-skin="bn"] .c-punto { background: var(--tinta); }
+[data-skin="bn"] .c-punto--aviso { background: transparent; box-shadow: inset 0 0 0 2px var(--tinta); }
+[data-skin="bn"] .c-punto--neg { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 3.5px var(--tinta); }
+[data-skin="bn"] .c-detalle--aviso { font-style: italic; }
+[data-skin="bn"] .c-detalle--neg, [data-skin="bn"] .c-texto--alerta, [data-skin="bn"] .c-error, [data-skin="bn"] .c-hoja p.c-error,
+[data-skin="bn"] .c-nota-campo--error, [data-skin="bn"] .d-valor--negativo { font-weight: 700; }
+[data-skin="bn"] .c-check { border-color: var(--tinta); }
+[data-skin="bn"] .c-check[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
+[data-skin="bn"] .d-fila .d-texto .c-insignia, [data-skin="bn"] .c-insignia { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+[data-skin="bn"] .c-insignia--acento { font-weight: 700; }
+
+/* Barras de avance: pista con borde y relleno negro; aviso rayado fino y exceso rayado grueso */
+[data-skin="bn"] .c-barra-cupo, [data-skin="bn"] .c-mini-barra, [data-skin="bn"] .c-medidor-barra, [data-skin="bn"] [data-app="consulta"] .c-avance,
+[data-skin="bn"] [data-app="consulta"] .c-barra { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] .c-barra-cupo i, [data-skin="bn"] .c-mini-barra i, [data-skin="bn"] .c-medidor-barra i, [data-skin="bn"] [data-app="consulta"] .c-avance i,
+[data-skin="bn"] [data-app="consulta"] .c-barra i { background: var(--tinta); }
+[data-skin="bn"] .c-mini-barra--aviso i { background: repeating-linear-gradient(45deg, var(--tinta) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1.5px var(--tinta); }
+[data-skin="bn"] .c-mini-barra--neg i { background: repeating-linear-gradient(45deg, var(--tinta) 0 3px, transparent 3px 5px); }
+
+/* Hojas: blancas con borde negro arriba; lo de atrás se aclara en vez de oscurecerse */
+[data-skin="bn"] .c-fondo-hoja { background: color-mix(in srgb, var(--bn-papel) 72%, transparent); }
+[data-skin="bn"] .c-hoja { background: var(--fondo); box-shadow: 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] .c-hoja::before { background: var(--tinta); opacity: 1; }
+
+/* Campos, chips e interruptores */
+[data-skin="bn"] .c-campo input[type="date"], [data-skin="bn"] .c-campo input[type="text"], [data-skin="bn"] .c-campo input[type="number"],
+[data-skin="bn"] .c-campo input[type="time"], [data-skin="bn"] .c-campo input[type="password"], [data-skin="bn"] .c-campo textarea,
+[data-skin="bn"] .c-campo select, [data-skin="bn"] .c-interruptor, [data-skin="bn"] .c-fecha {
+  background: var(--superficie); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] .c-campo input:focus, [data-skin="bn"] .c-campo textarea:focus, [data-skin="bn"] .c-campo select:focus { outline: 2px solid var(--tinta); outline-offset: 2px; }
+[data-skin="bn"] .c-interruptor input { accent-color: var(--tinta); }
+[data-skin="bn"] .c-chips label { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] .c-chips input:checked + label { background: var(--tinta); color: var(--fondo); box-shadow: none; }
+[data-skin="bn"] .c-chips input:focus-visible + label { outline-color: var(--tinta); }
+[data-skin="bn"] .c-cargando::before { border-color: transparent; border-top-color: var(--tinta); border-right-color: var(--tinta); }
+
+/* Finanzas: botones dentro del primer cuadro, dona y medidores de Mis créditos */
+[data-skin="bn"] .c-flujo-boton { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde-fino) currentColor; }
+[data-skin="bn"] .c-flujo-boton:active { background: var(--tinta); color: var(--fondo); }
+[data-skin="bn"] .c-avance { --pista: transparent; }
+[data-skin="bn"] .c-dona .c-pista { stroke: var(--tinta); stroke-width: 1px; }
+[data-skin="bn"] .c-muestra { background: var(--tinta); }
+[data-skin="bn"] .c-muestra--falta { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tinta); }
+[data-skin="bn"] .c-medidor { border-top: 1px solid var(--tinta); }
+
+/* Consulta: gráficos de línea sin área gris, rejilla punteada y barras huecas al elegir una */
+[data-skin="bn"] [data-app="consulta"] .c-grafico .grid-l { stroke: var(--tinta); stroke-dasharray: 1 3; }
+[data-skin="bn"] [data-app="consulta"] .c-grafico .ar { fill-opacity: 0; }
+[data-skin="bn"] [data-app="consulta"] .c-grafico.encima .br { opacity: 1; fill: var(--superficie); stroke: var(--tinta); stroke-width: 1px; }
+[data-skin="bn"] [data-app="consulta"] .c-grafico.encima .br.on { fill: var(--tinta); }
+[data-skin="bn"] [data-app="consulta"] .c-grafico .ln-dolar, [data-skin="bn"] [data-app="consulta"] .c-clave .k-dolar { stroke-dasharray: 4 4; }
+[data-skin="bn"] [data-app="consulta"] .c-grafico .dot-dolar { fill: var(--superficie); stroke: var(--tinta); }
+[data-skin="bn"] .c-tip { background: var(--superficie); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] .c-spark-l { stroke: var(--tinta); stroke-width: 1.5; }
+[data-skin="bn"] .c-spark-b { fill: none; stroke: var(--tinta); stroke-width: 1; }
+[data-skin="bn"] .c-anillo .pista { opacity: 1; stroke-width: 1px; }
+[data-skin="bn"] .c-heroe--vacio .d-cifra-grande, [data-skin="bn"] .c-heroe-lec .d-cifra-grande small, [data-skin="bn"] .c-filtro small { opacity: 1; }
+[data-skin="bn"] [data-app="consulta"] .c-filtro, [data-skin="bn"] [data-app="consulta"] .c-libro-acc a, [data-skin="bn"] [data-app="consulta"] .c-mas {
+  background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] [data-app="consulta"] .c-filtro[aria-pressed="true"], [data-skin="bn"] [data-app="consulta"] .c-mas.on,
+[data-skin="bn"] [data-app="consulta"] .c-libro-acc a:active { background: var(--tinta); color: var(--fondo); }
+[data-skin="bn"] [data-app="consulta"] .c-plat, [data-skin="bn"] [data-app="consulta"] .c-genero, [data-skin="bn"] [data-app="consulta"] .c-stat,
+[data-skin="bn"] [data-app="consulta"] .c-resumen-nf div { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] [data-app="consulta"] .c-filtros-sep { width: 1.5px; }
+[data-skin="bn"] .c-plogo { background: var(--tinta); color: var(--fondo); }
+[data-skin="bn"] .c-poster, [data-skin="bn"] .c-portada { background: var(--superficie); box-shadow: none; outline: var(--bn-borde-fino) solid var(--tinta); outline-offset: calc(-1 * var(--bn-borde-fino)); }
+[data-skin="bn"] .c-ficha .c-poster { box-shadow: none; }
+[data-skin="bn"] .c-est { color: transparent; -webkit-text-stroke: 1px var(--tinta); }
+[data-skin="bn"] .c-est i { color: var(--tinta); -webkit-text-stroke: 0; }
+[data-skin="bn"] .c-notas button { color: var(--tinta); opacity: 1; }
+[data-skin="bn"] .c-notas button:not(.on) svg { fill: none; stroke: currentColor; stroke-width: 1.5px; }
+
+/* Regalos: avatares negros (el propio, hueco), cajas de fecha y fotos con marco */
+[data-skin="bn"] [data-app="regalos"] .c-avatar, [data-skin="bn"] [data-app="ahorro"] .c-avatar { background: var(--tinta); color: var(--fondo); box-shadow: none; }
+[data-skin="bn"] [data-app="regalos"] .c-avatar--yo { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 var(--bn-borde) var(--tinta); }
+[data-skin="bn"] [data-app="regalos"] .c-dia { background: var(--superficie); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+[data-skin="bn"] [data-app="regalos"] .c-dia--aviso small { font-style: italic; font-weight: 700; }
+[data-skin="bn"] [data-app="regalos"] .c-dia--neg { box-shadow: none; }
+[data-skin="bn"] [data-app="regalos"] .c-miniatura, [data-skin="bn"] [data-app="regalos"] .c-foto {
+  background: var(--superficie); outline: var(--bn-borde-fino) solid var(--tinta); outline-offset: calc(-1 * var(--bn-borde-fino)); }
+
+/* Ahorro: gráfico de líneas sin área gris, con la meta y el plan punteados; recuadros con borde */
+[data-skin="bn"] [data-app="ahorro"] .c-grafico .c-rejilla { stroke: var(--tinta); stroke-dasharray: 1 3; }
+[data-skin="bn"] [data-app="ahorro"] .c-grafico .c-area { opacity: 0; }
+[data-skin="bn"] [data-app="ahorro"] .c-grafico .c-plan { opacity: 1; stroke-width: 1.5; }
+[data-skin="bn"] [data-app="ahorro"] .c-leyenda i.c-punteada { opacity: 1; }
+[data-skin="bn"] [data-app="ahorro"] .c-recuadro { background: var(--superficie); box-shadow: inset 0 0 0 var(--bn-borde-fino) var(--tinta); }
+
+/* Tarjetas que son botones: al tocarlas, el borde se engruesa (las filas se invierten, ver piezas invertidas) */
+[data-skin="bn"] .c-ciclo:active, [data-skin="bn"] .c-cuenta:active, [data-skin="bn"] .c-persona:active, [data-skin="bn"] .c-hija:active,
+[data-skin="bn"] .c-tile:active, [data-skin="bn"] .c-banda:active { box-shadow: inset 0 0 0 3.5px var(--tinta); }
 /*D27:SKINS:END*/
 </style>
 </head>
@@ -1138,10 +1367,9 @@ function vistaAjustes() {
     '<div class="d-vidrio c-tarjeta" style="margin-top:12px"><form data-f="importar"><label class="c-campo"><span>Respaldo copiado</span><textarea name="texto" spellcheck="false" autocapitalize="off" placeholder="Pega aquí el texto del respaldo"></textarea></label>' +
     '<p class="c-error" id="errImportar" hidden></p><div style="display:grid;margin-top:14px"><button class="d-boton d-boton--ancho">Revisar respaldo</button></div></form></div>';
   const seg = (k, op) => `<div class="d-segmentos" role="group">${op.map(([v, t]) => `<button data-a="pref" data-k="${k}" data-v="${v}" aria-pressed="${prefs[k] === v}">${t}</button>`).join('')}</div>`;
-  html += seccion('Apariencia') + '<ul class="d-lista d-vidrio">' +
-    `<li class="d-fila c-ajuste-seg"><span class="d-texto"><strong>Skin</strong></span>${seg('skin', [['vidrio', 'Vidrio'], ['tinta', 'Tinta electrónica']])}</li>` +
+  html += seccion('Apariencia') + listaSkins() + '<ul class="d-lista d-vidrio" style="margin-top:12px">' +
     `<li class="d-fila c-ajuste-seg"><span class="d-texto"><strong>Tema</strong></span>${seg('tema', [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']])}</li>` +
-    (prefs.skin === 'tinta' ? '' : `<li class="d-fila c-ajuste-seg"><span class="d-texto"><strong>Vidrio</strong></span>${seg('vidrio', [['claro', 'Claro'], ['tintado', 'Tintado']])}</li>`) + '</ul>';
+    (prefs.skin && prefs.skin !== 'vidrio' ? '' : `<li class="d-fila c-ajuste-seg"><span class="d-texto"><strong>Vidrio</strong></span>${seg('vidrio', [['claro', 'Claro'], ['tintado', 'Tintado']])}</li>`) + '</ul>';
   html += seccion('Datos') + '<ul class="d-lista d-vidrio">' + fila({ icono: 'copiar', titulo: 'Copiar respaldo de Finanzas', sub: 'Cuentas, pagos, mesadas, créditos y los movimientos de los meses cargados', a: 'respaldo', chev: true }) +
     fila({ icono: 'papelera', titulo: 'Borrar meses anteriores', sub: 'Los movimientos de los meses que ya pasaron; los saldos de hoy no cambian', a: 'hoja', attrs: 'data-h="borrar-meses"', chev: true }) + '</ul>' +
     '<p class="c-nota">Cada cambio queda además en el historial de GitHub. Las versiones nuevas llegan solas al abrir Finanzas; si borras el icono, se borra la llave de este iPhone (los datos siguen en GitHub).</p>';
@@ -2246,15 +2474,22 @@ function render() {
   const activa = ui.tab === 'mesadas' ? 'resumen' : ui.tab === 'credito' ? 'creditos' : ui.tab;
   $('pestanas').innerHTML = PESTANAS.map(([id, ic, t]) => `<button data-a="tab" data-t="${id}"${activa === id ? ' aria-current="page"' : ''}>${ico(ic)}${t}</button>`).join('');
 }
+// Skins (Ajustes → Apariencia): solo cambian el aspecto; sus estilos están en el bloque D27:SKINS
+const SKINS = [['vidrio', 'Vidrio', 'Vidrio de iOS 27, con el color de la app'], ['tinta', 'Tinta electrónica', 'Papel y tinta, como un lector Kindle'], ['bn', 'Blanco y negro', 'Bordes negros definidos, sin color']];
+const COLOR_BARRA_SKIN = { tinta: ['#efede6', '#0d0d0c'], bn: ['#ffffff', '#000000'] }; // barra de estado [claro, oscuro]
+const listaSkins = () => '<ul class="d-lista d-vidrio d-lista--opciones" aria-label="Skin">' + SKINS.map(([v, t, d]) =>
+  `<li><button class="d-fila d-opcion" data-a="pref" data-k="skin" data-v="${v}" aria-pressed="${(prefs.skin || 'vidrio') === v}"><span class="d-texto"><strong>${t}</strong><span>${d}</span></span>` +
+  '<svg class="d-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></li>').join('') + '</ul>';
 function aplicarPrefs() {
   const oscuro = prefs.tema === 'oscuro' || (prefs.tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
   if (prefs.vidrio === 'tintado') document.body.setAttribute('data-vidrio', 'tintado'); else document.body.removeAttribute('data-vidrio');
-  // Skin: solo cambia el aspecto (bloque D27:SKINS). Con «tinta», la barra de estado toma el color del papel.
+  // Skin: solo cambia el aspecto (bloque D27:SKINS). Con «tinta» o «bn», la barra de estado toma el color del fondo del skin.
   if (prefs.skin && prefs.skin !== 'vidrio') document.documentElement.setAttribute('data-skin', prefs.skin); else document.documentElement.removeAttribute('data-skin');
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     if (!m.dataset.vidrio) m.dataset.vidrio = m.content;
-    m.content = prefs.skin === 'tinta' ? (/dark/.test(m.media) ? '#0d0d0c' : '#efede6') : m.dataset.vidrio;
+    const tc = COLOR_BARRA_SKIN[prefs.skin];
+    m.content = tc ? (/dark/.test(m.media) ? tc[1] : tc[0]) : m.dataset.vidrio;
   });
 }
 
