@@ -628,10 +628,11 @@ html[data-skin="tinta"][data-theme="dark"] {
 /* ===================== Blanco y negro ===================== */
 /* Solo blanco y negro, sin grises: fondo blanco, tinta negra y bordes negros de 2 px con las esquinas de iOS 27. Sin
    vidrio, sin sombras y sin colores con significado: los estados se distinguen por forma y peso (punto lleno, punto
-   hueco, pieza invertida, negrita). La tarjeta principal va en negro con letra blanca. Letra SF Pro; las cifras grandes,
-   en SF Pro Display liviana. Las fotos conservan su color y las animaciones se mantienen. En oscuro todo se invierte.
-   --bn-papel y --bn-tinta son los dos únicos colores; las piezas invertidas (tarjeta principal, aviso flotante, fila
-   tocada) cambian entre ellos las variables de tinta y fondo para que su contenido se vea al revés. */
+   hueco, pieza invertida, negrita). La tarjeta principal va en blanco, como las demás, con un borde negro de 4 px y su
+   letra un paso más gruesa. Letra SF Pro; las cifras grandes, en SF Pro Display. Las fotos conservan su color y las
+   animaciones se mantienen. En oscuro todo se invierte.
+   --bn-papel y --bn-tinta son los dos únicos colores; las piezas invertidas (aviso flotante, fila tocada) cambian entre
+   ellos las variables de tinta y fondo para que su contenido se vea al revés. */
 html[data-skin="bn"] {
   --bn-papel: #ffffff; --bn-tinta: #000000;
   --fondo: var(--bn-papel); --superficie: var(--bn-papel); --superficie-2: var(--bn-papel);
@@ -645,7 +646,7 @@ html[data-skin="bn"] {
   --ahorro-texto: var(--bn-tinta); --ahorro-relleno: var(--bn-tinta); --ahorro-sobre: var(--bn-papel); --ahorro-hi: var(--bn-tinta); --ahorro-lo: var(--bn-tinta); --ahorro-brillo: transparent;
   --juegos-texto: var(--bn-tinta); --juegos-relleno: var(--bn-tinta); --juegos-sobre: var(--bn-papel); --juegos-hi: var(--bn-tinta); --juegos-lo: var(--bn-tinta); --juegos-brillo: transparent;
   --reloj-rojo: var(--bn-tinta); --positivo: var(--bn-tinta); --negativo: var(--bn-tinta); --aviso: var(--bn-tinta); --aviso-relleno: var(--bn-tinta);
-  --bn-borde: 2px; --bn-borde-fino: 1.5px;
+  --bn-borde: 2px; --bn-borde-fino: 1.5px; --bn-borde-heroe: 4px;
   --sombra-vidrio: inset 0 0 0 var(--bn-borde) var(--bn-tinta); --sombra-flotante: inset 0 0 0 var(--bn-borde) var(--bn-tinta); --sombra-heroe: none;
   --desenfoque-vidrio: 0px; --desenfoque-barra: 0px; --saturacion-vidrio: 100%;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
@@ -655,7 +656,7 @@ html[data-skin="bn"] {
 html[data-skin="bn"][data-theme="dark"] { --bn-papel: #000000; --bn-tinta: #ffffff; color-scheme: dark; }
 
 /* Piezas invertidas: negro con letra blanca (en oscuro, al revés). Su contenido lee las variables cambiadas. */
-[data-skin="bn"] .d-heroe, [data-skin="bn"] .c-toast.d-aviso, [data-skin="bn"] .c-fila:active, [data-skin="bn"] a.d-fila:active,
+[data-skin="bn"] .c-toast.d-aviso, [data-skin="bn"] .c-fila:active, [data-skin="bn"] a.d-fila:active,
 [data-skin="bn"] .d-opcion:active, [data-skin="bn"] [data-app="regalos"] .c-dia--neg {
   --fondo: var(--bn-tinta); --superficie: var(--bn-tinta); --superficie-2: var(--bn-tinta); --vidrio: var(--bn-tinta); --vidrio-tintado: var(--bn-tinta);
   --tinta: var(--bn-papel); --tinta-2: var(--bn-papel); --tinta-3: var(--bn-papel); --separador: var(--bn-papel); --vidrio-borde: var(--bn-papel);
@@ -677,9 +678,13 @@ html[data-skin="bn"][data-theme="dark"] { --bn-papel: #000000; --bn-tinta: #ffff
 [data-skin="bn"] .d-cabecera h1 { letter-spacing: -0.6px; }
 [data-skin="bn"] .d-fila .d-texto strong { font-weight: 500; }
 [data-skin="bn"] .d-fila .d-valor, [data-skin="bn"] .d-anillo b { font-weight: 500; }
-[data-skin="bn"] .d-heroe .d-cifra-grande { font-weight: 300; letter-spacing: -1px; }
-[data-skin="bn"] .d-heroe .d-cifra-grande.c-cifra-texto { font-weight: 600; letter-spacing: -0.3px; }
-[data-skin="bn"] .d-heroe .d-pie b { font-weight: 500; }
+[data-skin="bn"] .d-heroe .d-etiqueta { font-weight: 700; }
+[data-skin="bn"] .d-heroe .d-cifra-grande { font-weight: 400; letter-spacing: -1px; }
+[data-skin="bn"] .d-heroe .d-cifra-grande.c-cifra-texto { font-weight: 700; letter-spacing: -0.3px; }
+[data-skin="bn"] .d-heroe .d-pie { font-weight: 500; }
+[data-skin="bn"] .d-heroe .d-pie b { font-weight: 600; }
+[data-skin="bn"] .d-heroe .c-flujo-boton { font-weight: 700; }
+[data-skin="bn"] .c-heroe-lec .d-cifra-grande small { font-weight: 700; }
 [data-skin="bn"] .c-dona-centro b, [data-skin="bn"] .c-grande b, [data-skin="bn"] .c-par b, [data-skin="bn"] .c-resumen-nf b,
 [data-skin="bn"] .c-ano-centro b, [data-skin="bn"] .c-precio-detalle, [data-skin="bn"] .c-ext-total b { font-weight: 300; letter-spacing: -0.6px; }
 [data-skin="bn"] .c-cifra b, [data-skin="bn"] .c-tile-val, [data-skin="bn"] .c-cuenta-cifra, [data-skin="bn"] .c-persona .c-cifra,
@@ -702,7 +707,8 @@ html[data-skin="bn"][data-theme="dark"] { --bn-papel: #000000; --bn-tinta: #ffff
 [data-skin="bn"] .c-peligro { font-weight: 600; }
 [data-skin="bn"] .d-boton:focus-visible, [data-skin="bn"] .d-boton-circular:focus-visible, [data-skin="bn"] .d-barra button:focus-visible { outline-color: var(--tinta); }
 
-/* Tarjeta principal: negra, sin brillo ni sombra */
+/* Tarjeta principal: blanca como las demás, con un borde negro más grueso (4 px); sin brillo ni sombra */
+[data-skin="bn"] .d-heroe { color: var(--tinta); background: var(--superficie); box-shadow: inset 0 0 0 var(--bn-borde-heroe) var(--tinta); }
 [data-skin="bn"] .d-heroe::after { display: none; }
 [data-skin="bn"] .d-heroe .d-etiqueta { opacity: 1; }
 [data-skin="bn"] .d-heroe .d-barra-avance { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde-fino) currentColor; }
@@ -768,7 +774,7 @@ html[data-skin="bn"][data-theme="dark"] { --bn-papel: #000000; --bn-tinta: #ffff
 [data-skin="bn"] .c-cargando::before { border-color: transparent; border-top-color: var(--tinta); border-right-color: var(--tinta); }
 
 /* Finanzas: botones dentro del primer cuadro, dona y medidores de Mis créditos */
-[data-skin="bn"] .c-flujo-boton { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde-fino) currentColor; }
+[data-skin="bn"] .c-flujo-boton { background: transparent; box-shadow: inset 0 0 0 var(--bn-borde) currentColor; }
 [data-skin="bn"] .c-flujo-boton:active { background: var(--tinta); color: var(--fondo); }
 [data-skin="bn"] .c-avance { --pista: transparent; }
 [data-skin="bn"] .c-dona .c-pista { stroke: var(--tinta); stroke-width: 1px; }
