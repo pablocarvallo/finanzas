@@ -306,63 +306,100 @@ test('Respaldos que no son de Finanzas', () => {
   assert.ok(F.leerRespaldo('hola').error);
 });
 
-test('Ingresos y gastos del mes: FAN y Copec, transferencias y lo anotado a mano; Master y LiderBCI no cuentan', () => {
+test('BCH: saldo de la cuenta corriente con transferencias, traspasos, pagos y cuotas; disponible = FAN + BCH', () => {
   const cs = cuentas();
-  F.cuenta(cs, 'fan').terminacion = '4018';
+  Object.assign(F.cuenta(cs, 'fan'), { terminacion: '4018', saldo_inicial: { monto: 40166, fecha: '2026-12-06T22:50' } });
+  Object.assign(F.cuenta(cs, 'bch'), { terminacion: '8508', saldo_inicial: { monto: 71723, fecha: '2026-12-06T22:50' } });
+  Object.assign(F.cuenta(cs, 'copec'), { saldo_inicial: { monto: 43820, fecha: '2026-12-06T22:50' } });
+  assert.deepEqual(F.ORDEN, ['fan', 'bch', 'copec', 'liderbci', 'master']);
   const m = (o) => Object.assign({ hora: '12:00', origen: 'aviso' }, o);
   const movs = [
-    m({ id: 'f1', cuenta: 'fan', tipo: 'compra', fecha: '2026-11-03', monto: 10000, terminacion: '4018' }),
-    m({ id: 'f2', cuenta: 'fan', tipo: 'giro', fecha: '2026-11-05', monto: 20000, terminacion: '4018' }),
-    m({ id: 'f3', cuenta: 'fan', tipo: 'deposito', fecha: '2026-11-06', monto: 200000, origen: 'manual' }),       // no es ingreso
-    m({ id: 'f4', cuenta: 'fan', tipo: 'compra', fecha: '2026-11-07', monto: 999, terminacion: '1111' }),         // otra cuenta
-    m({ id: 'f5', cuenta: 'fan', tipo: 'compra', fecha: '2026-10-31', monto: 5000, terminacion: '4018' }),        // otro mes
-    m({ id: 'c1', cuenta: 'copec', tipo: 'compra', fecha: '2026-11-08', monto: 3000 }),
-    m({ id: 'c2', cuenta: 'copec', tipo: 'compra', fecha: '2026-11-09', monto: 1200 }),
-    m({ id: 'c3', cuenta: 'copec', tipo: 'devolucion', fecha: '2026-11-09', monto: 1200 }),                       // compra anulada
-    m({ id: 'c4', cuenta: 'copec', tipo: 'abono', fecha: '2026-11-10', monto: 50000, origen: 'manual' }),         // no es ingreso
-    m({ id: 'm1', cuenta: 'master', tipo: 'compra', fecha: '2026-11-11', monto: 80000, cuotas: 1 }),
-    m({ id: 'm2', cuenta: 'master', tipo: 'pago', fecha: '2026-11-15', monto: 300000, comercio: 'Pago de la tarjeta' }),           // pago de la tarjeta: gasto
-    m({ id: 'm3', cuenta: 'master', tipo: 'abono', fecha: '2026-11-16', monto: 9000, origen: 'manual' }),                         // devolución en la tarjeta: no
-    m({ id: 'u1', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-15', monto: 52937, comercio: 'Pago en dólares ****9908', tarjeta: '9908' }),
-    m({ id: 'l1', cuenta: 'liderbci', tipo: 'compra', fecha: '2026-11-12', monto: 40000, origen: 'manual' }),
-    m({ id: 't1', cuenta: 'flujo', tipo: 'transferencia', fecha: '2026-11-13', monto: 20000, comercio: 'Ana Soto' }),
-    m({ id: 'g1', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-14', monto: 7000, comercio: 'Feria', origen: 'manual' }),
-    m({ id: 'i1', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-01', monto: 1500000, comercio: 'Sueldo', origen: 'manual' }),
-    m({ id: 'i2', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-20', monto: 100000, comercio: 'Honorarios', origen: 'manual' }),
-    m({ id: 'i3', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-12-01', monto: 1500000, comercio: 'Sueldo', origen: 'manual' }), // otro mes
+    m({ id: 'antes', cuenta: 'bch', tipo: 'transferencia', fecha: '2026-12-06', hora: '20:28', monto: 5000, comercio: 'Antes del saldo' }),
+    m({ id: 'tef|1', cuenta: 'bch', tipo: 'transferencia', fecha: '2026-12-07', monto: 16000, comercio: 'Marcelo Carvallo' }),
+    m({ id: 'tef|2', cuenta: 'bch', tipo: 'traspaso', fecha: '2026-12-07', monto: 100000, comercio: 'Traspaso a FAN', hacia: 'fan' }),
+    m({ id: 'fan|tef|2', cuenta: 'fan', tipo: 'deposito', fecha: '2026-12-07', monto: 100000, comercio: 'Traspaso desde BCH' }),
+    m({ id: 'tef|3', cuenta: 'bch', tipo: 'traspaso', fecha: '2026-12-08', monto: 30000, comercio: 'Traspaso a Copec', hacia: 'copec' }),
+    m({ id: 'copec|tef|3', cuenta: 'copec', tipo: 'abono', fecha: '2026-12-08', monto: 30000, comercio: 'Traspaso desde BCH' }),
+    m({ id: 'tef|4', cuenta: 'bch', tipo: 'traspaso', fecha: '2026-12-08', monto: 14000, comercio: 'Traspaso a Mercado Pago' }),
+    m({ id: 'master|pago|x', cuenta: 'master', tipo: 'pago', fecha: '2026-12-09', monto: 200000, terminacion: '9908' }),
+    m({ id: 'bch|pago|x', cuenta: 'bch', tipo: 'pago_tarjeta', fecha: '2026-12-09', monto: 200000, tarjeta: '9908', comercio: 'Pago de Master ****9908' }),
+    m({ id: 'bch|cuentas|1', cuenta: 'bch', tipo: 'pago_cuenta', fecha: '2026-12-09', monto: 15364, comercio: 'Claro Móvil' }),
+    m({ id: 'bch|tefr|1', cuenta: 'bch', tipo: 'recibida', fecha: '2026-12-10', monto: 50000, comercio: 'Ana Soto' }),
+    m({ id: 'bch-m1', cuenta: 'bch', tipo: 'ingreso', fecha: '2026-12-10', monto: 2000000, comercio: 'Sueldo', origen: 'manual' }),
+    m({ id: 'bch-m2', cuenta: 'bch', tipo: 'gasto', fecha: '2026-12-11', monto: 3000, comercio: 'Comisión', origen: 'manual' }),
+    m({ id: 'bch|credito|sco|p0', cuenta: 'bch', tipo: 'credito', fecha: '2026-12-11', hora: '', monto: 99420, comercio: 'SCO 1 · cuota 65', origen: 'manual' }),
+    m({ id: 'bch|compra', cuenta: 'bch', tipo: 'compra', fecha: '2026-12-11', monto: 9990, terminacion: '8508', comercio: 'FARMACIA' }),
+    m({ id: 'bch|otra', cuenta: 'bch', tipo: 'compra', fecha: '2026-12-11', monto: 777, terminacion: '1111', comercio: 'Otra cuenta' }),
+    m({ id: 'fan|1', cuenta: 'fan', tipo: 'compra', fecha: '2026-12-11', monto: 6000, terminacion: '4018' }),
+    m({ id: 'copec|1', cuenta: 'copec', tipo: 'compra', fecha: '2026-12-11', monto: 1500 }),
   ];
-  const r = F.flujoMes(cs, movs, '2026-11');
-  assert.deepEqual(r.partes, { fan: 30000, copec: 3000, transferencias: 20000, tarjetas: 352937, creditos: 0, otros: 7000 });
-  assert.equal(r.gastos, 412937);
-  assert.equal(r.ingresos, 1600000);
-  assert.equal(r.disponible, 1187063);
-  assert.deepEqual(r.lista.tarjetas.map((x) => x.id).sort(), ['m2', 'u1']);
-  assert.deepEqual(r.lista.ingresos.map((x) => x.id), ['i2', 'i1']);   // el más nuevo primero
-  assert.deepEqual(r.lista.transferencias.map((x) => x.id), ['t1']);
-  assert.deepEqual(r.lista.otros.map((x) => x.id), ['g1']);
-  // Sin movimientos: todo en cero; con más gastos que ingresos, disponible negativo
-  assert.deepEqual([F.flujoMes(cs, [], '2026-11').ingresos, F.flujoMes(cs, [], '2026-11').gastos, F.flujoMes(cs, [], '2026-11').disponible], [0, 0, 0]);
-  assert.equal(F.flujoMes(cs, movs, '2026-10').disponible, -5000);
+  const E = F.estadoCuentas(cs, movs, '2026-12-12');
+  assert.equal(E.bch.saldo, 71723 - 16000 - 100000 - 30000 - 14000 - 200000 - 15364 + 50000 + 2000000 - 3000 - 99420 - 9990);
+  assert.equal(E.fan.saldo, 40166 + 100000 - 6000);
+  assert.equal(E.copec.saldo, 43820 + 30000 - 1500);
+  assert.equal(E.bch.propios.some((x) => x.id === 'bch|otra'), false);   // otra terminación: no es de BCH
+  // Disponible = FAN + BCH (Copec va aparte)
+  assert.deepEqual(F.disponible(E), { fan: E.fan.saldo, bch: E.bch.saldo, total: E.fan.saldo + E.bch.saldo, definida: true });
+  // Sin movimientos, el disponible es la suma de los saldos de partida
+  assert.equal(F.disponible(F.estadoCuentas(cs, [], '2026-12-06')).total, 40166 + 71723);
+  // Sin saldo de BCH, suma solo FAN; sin ninguno, no está definido
+  const sinBch = cuentas();
+  F.cuenta(sinBch, 'fan').saldo_inicial = { monto: 1000, fecha: '2026-12-01T00:00' };
+  assert.deepEqual(F.disponible(F.estadoCuentas(sinBch, [], '2026-12-06')), { fan: 1000, bch: null, total: 1000, definida: true });
+  assert.equal(F.disponible(F.estadoCuentas(cuentas(), [], '2026-12-06')).definida, false);
+  // Signos de los tipos nuevos
+  assert.deepEqual(['traspaso', 'pago_tarjeta', 'pago_cuenta', 'credito', 'transferencia', 'gasto'].map((tipo) => F.signo({ tipo })), [-1, -1, -1, -1, -1, -1]);
+  assert.deepEqual(['recibida', 'ingreso', 'deposito', 'abono'].map((tipo) => F.signo({ tipo })), [1, 1, 1, 1]);
+  assert.deepEqual(F.TIPOS_DE.bch, ['gasto', 'ingreso', 'transferencia']);
+  assert.equal(F.TIPOS_DE.flujo, undefined);
+  // Saldo de BCH bajo cero: aviso; sin saldo de partida: falta el punto de partida
+  const neg = F.avisos(F.estadoCuentas(cs, [m({ id: 'g', cuenta: 'bch', tipo: 'gasto', fecha: '2026-12-07', monto: 90000 })], '2026-12-07'), { pendientes: [] }, '2026-12-07');
+  assert.ok(neg.some((x) => x.ir === 'bch' && x.tono === 'neg'));
+  assert.ok(F.avisos(F.estadoCuentas(cuentas(), [], '2026-12-07'), { pendientes: [] }, '2026-12-07').some((x) => x.ir === 'bch' && /punto de partida de BCH/.test(x.texto)));
 });
 
-test('Ingresos, gastos y transferencias no cambian los saldos de las cuentas', () => {
+test('Los movimientos de la cuenta «flujo» de las versiones anteriores son de BCH', () => {
   const cs = cuentas();
-  F.cuenta(cs, 'fan').saldo_inicial = { monto: 100000, fecha: '2026-11-01T00:00' };
-  F.cuenta(cs, 'copec').saldo_inicial = { monto: 20000, fecha: '2026-11-01T00:00' };
+  F.cuenta(cs, 'bch').saldo_inicial = { monto: 100000, fecha: '2026-11-01T00:00' };
   const movs = [
-    { id: 'i', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-02', hora: '10:00', monto: 500000 },
-    { id: 't', cuenta: 'flujo', tipo: 'transferencia', fecha: '2026-11-02', hora: '11:00', monto: 30000 },
-    { id: 'g', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-02', hora: '12:00', monto: 4000 },
+    { id: 'i', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-11-02', hora: '10:00', monto: 500000, origen: 'manual' },
+    { id: 't', cuenta: 'flujo', tipo: 'transferencia', fecha: '2026-11-02', hora: '11:00', monto: 30000, origen: 'aviso' },
+    { id: 'g', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-02', hora: '12:00', monto: 4000, origen: 'manual' },
+    { id: 'u', cuenta: 'flujo', tipo: 'gasto', fecha: '2026-11-03', hora: '12:00', monto: 52937, tarjeta: '9908', origen: 'aviso' },
   ];
-  const E = F.estadoCuentas(cs, movs, '2026-11-28');
-  assert.equal(E.fan.saldo, 100000);
-  assert.equal(E.copec.saldo, 20000);
-  assert.deepEqual([F.signo({ tipo: 'ingreso' }), F.signo({ tipo: 'gasto' }), F.signo({ tipo: 'transferencia' })], [1, -1, -1]);
-  assert.deepEqual(F.TIPOS_DE.flujo, ['ingreso', 'gasto']);
+  const n = F.normalizar(movs);
+  assert.deepEqual(n.map((x) => [x.id, x.cuenta, x.tipo]), [['i', 'bch', 'ingreso'], ['t', 'bch', 'transferencia'], ['g', 'bch', 'gasto'], ['u', 'bch', 'pago_tarjeta']]);
+  assert.equal(movs[0].cuenta, 'flujo');                       // no cambia la lista original
+  assert.equal(F.estadoCuentas(cs, movs, '2026-11-28').bch.saldo, 100000 + 500000 - 30000 - 4000 - 52937);
+  // Siguen siendo transferencias para Mesadas
+  assert.ok(F.esTransferencia(movs[1]) && F.esTransferencia(n[1]));
+  assert.ok(!F.esTransferencia({ cuenta: 'bch', tipo: 'traspaso' }));
 });
 
-test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y no sumar dos veces al gasto', () => {
-  const tef = (id, nombre, monto, fecha, mensaje) => ({ id, origen: 'aviso', cuenta: 'flujo', tipo: 'transferencia', comercio: nombre, monto, fecha, hora: '09:00', ...(mensaje ? { mensaje } : {}) });
+test('Créditos pagados desde BCH: el pago de cuota sale de BCH; los pagados por transferencia, no', () => {
+  const cr = { creditos: [
+    { id: 'sco', nombre: 'SCO 1', tipo: 'consumo', moneda: 'CLP', cuota: 99420, plazo: 66, tasa: 6.5, tasa_tipo: 'anual', pagadas_inicial: 62, suma_gasto: true, pagos: [{ fecha: '2026-10-30' }] },
+    { id: 'hip', nombre: 'Hipotecario', tipo: 'hipotecario', moneda: 'UF', cuota: 12.66424, plazo: 300, tasa: 2.56, tasa_tipo: 'anual', pagadas_inicial: 135, paga_bch: true, pagos: [] },
+    { id: 'flor', nombre: 'Flor batería', tipo: 'consumo', moneda: 'CLP', cuota: 50000, plazo: 6, tasa: 0, tasa_tipo: 'mensual', paga_bch: false, suma_gasto: true, pagos: [] },
+    { id: 'polla', nombre: 'Polla', tipo: 'abonos', moneda: 'CLP', monto_inicial: 16000000, pendiente_base: 3400000, pagos: [], abonos: [] },
+    { id: 'nuevo', nombre: 'Nuevo', tipo: 'consumo', moneda: 'CLP', cuota: 10000, plazo: 3, tasa: 0, tasa_tipo: 'mensual', pagos: [] },
+  ] };
+  // paga_bch manda; si falta, suma_gasto (versiones anteriores); si falta, sí salvo las deudas con abonos
+  assert.deepEqual(cr.creditos.map(F.pagaDesdeBch), [true, true, false, false, true]);
+  const c = cr.creditos[0];
+  const mv = F.movimientoCredito(c, 'p', 1, { fecha: '2026-12-01', hora: '09:15', monto: 99420, num: 64 });
+  assert.deepEqual(mv, { id: 'bch|credito|sco|p1', origen: 'manual', cuenta: 'bch', tipo: 'credito', fecha: '2026-12-01', hora: '09:15', comercio: 'SCO 1 · cuota 64', monto: 99420, credito: 'sco' });
+  assert.equal(F.idMovCredito('sco', 'p', 1), mv.id);
+  assert.equal(F.movimientoCredito(c, 'a', 0, { fecha: '2026-12-01', monto: 5000 }).comercio, 'SCO 1 · abono');
+  assert.equal(F.signo(mv), -1);
+  // El pago de Master anotado a mano sale de BCH con un movimiento que lo acompaña
+  const pago = { id: 'master-m1', cuenta: 'master', tipo: 'pago', fecha: '2026-12-07', hora: '10:00', monto: 1690424, origen: 'manual' };
+  assert.deepEqual(F.salidaPagoMaster(pago), { id: 'bch|master-m1', origen: 'manual', cuenta: 'bch', tipo: 'pago_tarjeta', fecha: '2026-12-07', hora: '10:00', comercio: 'Pago de Master', monto: 1690424, tarjeta: 'master', de: 'master-m1' });
+  assert.ok(F.esPagoTarjeta(pago) && F.esPagoTarjeta(F.salidaPagoMaster(pago)));
+});
+
+test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y no descontar dos veces de BCH', () => {
+  const tef = (id, nombre, monto, fecha, mensaje) => ({ id, origen: 'aviso', cuenta: 'bch', tipo: 'transferencia', comercio: nombre, monto, fecha, hora: '09:00', ...(mensaje ? { mensaje } : {}) });
   const t1 = tef('tef|A1', 'Ana Soto', 20000, '2026-11-02', 'mes'), t2 = tef('tef|A2', 'ANA SOTO', 5000, '2026-11-10');
   const t3 = tef('tef|B1', 'Gasfíter Pérez', 45000, '2026-11-05'), t4 = tef('tef|C1', 'Emilia Soto', 15000, '2026-11-06');
   const movs = [t1, t2, t3, t4];
@@ -393,8 +430,10 @@ test('Mesadas por transferencia: asignar, recordar al destinatario, no repetir y
   assert.deepEqual(md.no_mesada, ['tef|A2']);
   assert.equal(F.mesadasPendientes(md, movs).length, 0);
   assert.equal(F.transferenciasPorAsignar(md, movs).length, 0);
-  // Las mesadas no cambian los gastos: las transferencias cuentan una vez
-  assert.equal(F.flujoMes(cuentas(), movs, '2026-11').partes.transferencias, 85000);
+  // Las mesadas no cambian el saldo de BCH: las transferencias salen una vez
+  const cs = cuentas();
+  F.cuenta(cs, 'bch').saldo_inicial = { monto: 100000, fecha: '2026-11-01T00:00' };
+  assert.equal(F.estadoCuentas(cs, movs, '2026-11-28').bch.saldo, 100000 - 85000);
 });
 
 test('Mesadas por transferencia: a Josefina o Emilia se pregunta por cada una; a los demás, nunca', () => {
@@ -417,56 +456,6 @@ test('Mesadas por transferencia: a Josefina o Emilia se pregunta por cada una; a
   assert.deepEqual(md.destinatarios.JOSEFINACARVALLO, { nombre: 'Josefina Carvallo', hija: 'Piti' });
 });
 
-test('Copec es una cuenta aparte: la transferencia a Copec no es gasto y baja la cuenta corriente', () => {
-  const cs = cuentas();
-  const movs = [
-    { id: 'i', cuenta: 'flujo', tipo: 'ingreso', fecha: '2026-12-01', hora: '09:00', monto: 500000 },
-    { id: 'ca', cuenta: 'copec', tipo: 'abono', comercio: 'Abono', fecha: '2026-12-01', hora: '10:00', monto: 80000 },
-    { id: 'c1', cuenta: 'copec', tipo: 'compra', comercio: 'UBER EATS', fecha: '2026-12-02', hora: '13:00', monto: 30500 },
-    { id: 'c2', cuenta: 'copec', tipo: 'compra', comercio: 'UBER', fecha: '2026-12-02', hora: '13:05', monto: 411 },
-    { id: 'c3', cuenta: 'copec', tipo: 'devolucion', comercio: 'Anulación · UBER', fecha: '2026-12-02', hora: '13:06', monto: 411 },
-    { id: 'f1', cuenta: 'fan', tipo: 'compra', comercio: 'JUMBO', fecha: '2026-12-03', hora: '18:00', monto: 7000 },
-    { id: 'cx', cuenta: 'copec', tipo: 'abono', comercio: 'Abono', fecha: '2026-11-30', hora: '10:00', monto: 5000 },
-  ];
-  const FL = F.flujoMes(cs, movs, '2026-12', null);
-  // Gastos: las compras con Copec y FAN; la transferencia a Copec no
-  assert.equal(FL.partes.copec, 30500);
-  assert.equal(FL.gastos, 30500 + 7000);
-  assert.equal(FL.aCopec, 80000);
-  assert.deepEqual(FL.lista.aCopec.map((m) => m.id), ['ca']);
-  // Cuenta corriente: baja con la transferencia a Copec, no con las compras con Copec
-  assert.equal(F.disponibleCuentaCorriente(FL, { definida: true, saldo: 50000 }), 500000 - 80000 - 7000 - 50000);
-  assert.equal(F.disponibleCuentaCorriente(FL, { definida: false, saldo: null }), null);
-});
-
-test('Pagos de créditos en los gastos del mes: solo los que suman a gasto, en pesos', () => {
-  let cr = { creditos: [
-    { id: 'sco', nombre: 'SCO 1', tipo: 'consumo', moneda: 'CLP', cuota: 99420, plazo: 66, tasa: 6.5, tasa_tipo: 'anual', pagadas_inicial: 62, pagos: [{ fecha: '2026-10-30' }] },
-    { id: 'hip', nombre: 'Hipotecario', tipo: 'hipotecario', moneda: 'UF', cuota: 12.66424, plazo: 300, tasa: 2.56, tasa_tipo: 'anual', pagadas_inicial: 135, pagos: [{ fecha: '2026-10-30' }] },
-    { id: 'flor', nombre: 'Flor batería', tipo: 'consumo', moneda: 'CLP', cuota: 50000, plazo: 6, tasa: 0, tasa_tipo: 'mensual', suma_gasto: false, pagos: [] },
-    { id: 'polla', nombre: 'Polla', tipo: 'abonos', moneda: 'CLP', monto_inicial: 16000000, pendiente_base: 3400000, pagos: [], abonos: [] },
-    { id: 'deuda', nombre: 'Deuda', tipo: 'abonos', moneda: 'CLP', monto_inicial: 500000, pendiente_base: 500000, suma_gasto: true, pagos: [], abonos: [] },
-  ] };
-  assert.deepEqual(cr.creditos.map(F.sumaAGasto), [true, true, false, false, true]);
-  const pagar = (id, fecha, monto) => { cr = F.aplicar('creditos.json', cr, { tipo: 'pagoCuota', idCredito: id, fecha, monto }); };
-  pagar('sco', '2026-11-28');                      // sin monto: la cuota
-  pagar('hip', '2026-11-05', 520000);              // en UF: el monto en pesos que se anotó
-  pagar('flor', '2026-11-10', 50000);              // se paga por transferencia: no suma
-  cr = F.aplicar('creditos.json', cr, { tipo: 'abonoCredito', idCredito: 'polla', abono: { fecha: '2026-11-12', monto: 50000 } });
-  cr = F.aplicar('creditos.json', cr, { tipo: 'abonoCredito', idCredito: 'deuda', abono: { fecha: '2026-11-13', monto: 30000 } });
-  const l = F.pagosCreditosMes(cr, '2026-11');
-  assert.deepEqual(l.map((x) => [x.nombre, x.tipo, x.monto]), [['SCO 1', 'cuota', 99420], ['Deuda', 'abono', 30000], ['Hipotecario', 'cuota', 520000]]);
-  assert.deepEqual(l.find((x) => x.credito === 'sco').num, 64);
-  const r = F.flujoMes(cuentas(), [], '2026-11', cr);
-  assert.equal(r.partes.creditos, 649420);
-  assert.equal(r.gastos, 649420);
-  // Octubre: la cuota en pesos sin monto cuenta como la cuota; el hipotecario sin monto queda en 0 y marcado
-  const oct = F.pagosCreditosMes(cr, '2026-10');
-  assert.deepEqual(oct.map((x) => [x.nombre, x.monto, !!x.sinMonto]), [['SCO 1', 99420, false], ['Hipotecario', 0, true]]);
-  // Sin créditos, flujoMes funciona igual
-  assert.equal(F.flujoMes(cuentas(), [], '2026-11').partes.creditos, 0);
-});
-
 test('Borrar meses anteriores: se borran los movimientos que ya no cambian nada y los saldos de hoy siguen iguales', () => {
   // Master empezó con el estado de cuenta de noviembre y cerró diciembre el 18 dic; hoy es 10 ene 2027
   let { cs } = empezar();
@@ -483,12 +472,12 @@ test('Borrar meses anteriores: se borran los movimientos que ya no cambian nada 
     mv('fan-dic', 'fan', '2026-12-03', 'deposito', 50000), mv('fan-ene', 'fan', '2027-01-05', 'compra', 2000),
     mv('copec-dic', 'copec', '2026-12-10', 'compra', 3000),
     mv('lider-dic1', 'liderbci', '2026-12-01', 'compra', 7000), mv('lider-dic20', 'liderbci', '2026-12-20', 'compra', 8000),
-    mv('ingreso-dic', 'flujo', '2026-12-01', 'ingreso', 900000), mv('tef|dic', 'flujo', '2026-12-02', 'transferencia', 20000), mv('gasto-ene', 'flujo', '2027-01-03', 'gasto', 1500),
+    mv('ingreso-dic', 'flujo', '2026-12-01', 'ingreso', 900000), mv('tef|dic', 'bch', '2026-12-02', 'transferencia', 20000), mv('gasto-ene', 'bch', '2027-01-03', 'gasto', 1500),
   ]);
   const antes = F.estadoCuentas(cs, movs, hoy);
   const p = F.planBorrarMeses(cs, movs, '2027-01', hoy);
   assert.equal(p.corte, '2027-01-01');
-  assert.deepEqual(p.porCuenta, { master: 6, fan: 3, copec: 1, liderbci: 1, flujo: 2 });
+  assert.deepEqual(p.porCuenta, { master: 6, fan: 3, copec: 1, liderbci: 1, bch: 2 });   // el ingreso de «flujo» es de BCH
   assert.equal(p.n, 13);
   // Se quedan: la compra en cuotas que se sigue cobrando, la que cuenta en el utilizado y la del periodo de LiderBCI
   assert.deepEqual(p.quedan, { 'master-cuotas': 1, 'master-utilizado': 1, 'liderbci-periodo': 1 });
@@ -527,11 +516,12 @@ test('Borrar meses anteriores: se borran los movimientos que ya no cambian nada 
   assert.equal(F.planBorrarMeses(sinPeriodo, movs, '2027-01', hoy).quedan['liderbci-periodo'], 2);
 });
 
-test('Borrar hasta una fecha: FAN y Copec mantienen el saldo de hoy; Gastos y Mesadas borran solo lo suyo', () => {
+test('Borrar hasta una fecha: FAN, BCH y Copec mantienen el saldo de hoy; Mesadas borra solo lo suyo', () => {
   const hoy = '2026-11-30';
   let cs = cuentas();
   cs = F.aplicar('cuentas.json', cs, { id: 'k1', tipo: 'ajustesCuenta', cuenta: 'fan', valores: { saldo_inicial: { monto: 300000, fecha: '2026-10-15T09:00' }, terminacion: '1234' } });
   cs = F.aplicar('cuentas.json', cs, { id: 'k2', tipo: 'ajustesCuenta', cuenta: 'copec', valores: { saldo_inicial: { monto: 40000, fecha: '2026-11-20T00:00' } } });
+  cs = F.aplicar('cuentas.json', cs, { id: 'k3', tipo: 'ajustesCuenta', cuenta: 'bch', valores: { saldo_inicial: { monto: 70000, fecha: '2026-11-04T12:00' } } });
   const mv = (id, cuenta, fecha, tipo, monto, extra) => Object.assign({ id, origen: 'manual', cuenta, fecha, hora: '12:00', comercio: id, monto, tipo }, extra || {});
   const movs = [
     mv('fan-sep', 'fan', '2026-09-30', 'compra', 1000),                              // antes del saldo: no cuenta
@@ -539,15 +529,16 @@ test('Borrar hasta una fecha: FAN y Copec mantienen el saldo de hoy; Gastos y Me
     mv('fan-otra', 'fan', '2026-11-04', 'compra', 7000, { terminacion: '9999' }),     // otra cuenta: no cuenta, pero es de FAN
     mv('fan-nov10', 'fan', '2026-11-10', 'giro', 20000), mv('fan-nov11', 'fan', '2026-11-11', 'compra', 3000),
     mv('copec-nov', 'copec', '2026-11-18', 'compra', 2000), mv('copec-nov25', 'copec', '2026-11-25', 'compra', 1500),
-    mv('ingreso', 'flujo', '2026-11-01', 'ingreso', 900000), mv('gasto', 'flujo', '2026-11-02', 'gasto', 4000),
-    mv('usd', 'flujo', '2026-11-05', 'gasto', 60000, { tarjeta: 'master' }), mv('tef|P1', 'flujo', '2026-11-06', 'transferencia', 25000),
-    mv('tef|P2', 'flujo', '2026-11-20', 'transferencia', 15000),
+    mv('ingreso', 'flujo', '2026-11-01', 'ingreso', 900000), mv('gasto', 'flujo', '2026-11-02', 'gasto', 4000),     // de la versión anterior: son de BCH
+    mv('usd', 'bch', '2026-11-05', 'pago_tarjeta', 60000, { tarjeta: '9908' }), mv('tef|P1', 'bch', '2026-11-06', 'transferencia', 25000),
+    mv('tef|P2', 'bch', '2026-11-20', 'transferencia', 15000),
     mv('master-pago', 'master', '2026-11-07', 'pago', 100000), mv('lider', 'liderbci', '2026-11-08', 'compra', 9000),
   ];
   const antes = F.estadoCuentas(cs, movs, hoy);
   assert.equal(antes.fan.saldo, 300000 - 10000 + 50000 - 20000 - 3000);
   assert.equal(F.maxBorrarHasta('fan', hoy), '2026-11-29');
-  assert.equal(F.maxBorrarHasta('gastos', hoy), hoy);
+  assert.equal(F.maxBorrarHasta('bch', hoy), '2026-11-29');
+  assert.equal(F.maxBorrarHasta('mesadas', hoy), hoy);
   // FAN hasta el 10 nov: todos los de FAN de ese día y de antes, también los de otra terminación y los anteriores al saldo
   const p = F.planBorrarHasta(cs, movs, null, 'fan', '2026-11-10', hoy);
   assert.equal(p.corte, '2026-11-11');
@@ -568,11 +559,14 @@ test('Borrar hasta una fecha: FAN y Copec mantienen el saldo de hoy; Gastos y Me
   const c = F.planBorrarHasta(cs, movs, null, 'copec', '2026-11-19', hoy);
   assert.deepEqual([c.n, c.saldo, Object.keys(c.ids)], [1, null, ['movimientos/2026-11.json']]);
   assert.equal(F.planBorrarHasta(cs, movs, null, 'copec', hoy, hoy).n, 0);
-  // Gastos hasta el 10 nov: gasto anotado, pago en dólares y transferencia; el ingreso, Master y LiderBCI se quedan
-  const g = F.planBorrarHasta(cs, movs, null, 'gastos', '2026-11-10', hoy);
-  assert.deepEqual(g.ids, { 'movimientos/2026-11.json': ['gasto', 'usd', 'tef|P1'] });
-  assert.deepEqual([g.n, g.salidas, g.partes], [3, 89000, { otros: 1, tarjetas: 1, transferencias: 1 }]);
-  assert.equal(F.planBorrarHasta(cs, movs, null, 'gastos', hoy, hoy).n, 4);
+  // BCH hasta el 10 nov: el ingreso y el gasto de la versión anterior, el pago en dólares y la transferencia; Master y
+  // LiderBCI se quedan. El saldo de partida (4 nov, 12:00) pasa al 11 nov con lo que tenía BCH: el de hoy no cambia.
+  const g = F.planBorrarHasta(cs, movs, null, 'bch', '2026-11-10', hoy);
+  assert.deepEqual(g.ids, { 'movimientos/2026-11.json': ['ingreso', 'gasto', 'usd', 'tef|P1'] });
+  assert.deepEqual([g.n, g.salidas, g.entradas, g.partes], [4, 89000, 900000, { ingreso: 1, gasto: 1, pago_tarjeta: 1, transferencia: 1 }]);
+  assert.deepEqual(g.saldo, { monto: 70000 - 60000 - 25000, fecha: '2026-11-11T00:00' });
+  assert.equal(F.planBorrarHasta(cs, movs, null, 'bch', hoy, hoy).n, 0);   // hoy no se puede elegir
+  assert.equal(F.planBorrarHasta(cs, movs, null, 'gastos', '2026-11-10', hoy).n, 0);   // ya no hay «Gastos»
   // Mesadas hasta el 10 nov: los aportes de esos días; la transferencia de la que vino uno queda como «no es mesada»
   let md = { personas: ['Piti', 'Emi'], aportes: [
     { id: 'a1', hija: 'Emi', monto: 3500, asunto: 'Almuerzo', fecha: '2026-11-02', registrado: 1 },
@@ -588,7 +582,7 @@ test('Borrar hasta una fecha: FAN y Copec mantienen el saldo de hoy; Gastos y Me
   assert.equal(F.estadoMesadas(md, hoy).por.Piti.total, 15000);
   // Fechas no válidas o fuera de las opciones: no se borra nada
   assert.equal(F.planBorrarHasta(cs, movs, md, 'liderbci', '2026-11-10', hoy).n, 0);
-  assert.equal(F.planBorrarHasta(cs, movs, md, 'gastos', '2026-11-31', hoy).n, 0);
+  assert.equal(F.planBorrarHasta(cs, movs, md, 'mesadas', '2026-11-31', hoy).n, 0);
 });
 
 test('Pegar un aviso: fuente, fechas, montos y movimientos que aparecen', () => {

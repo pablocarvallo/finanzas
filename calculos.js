@@ -1,11 +1,11 @@
 // Finanzas · cálculos y cambios de los datos de dinero. Sin pantalla: lo usan la app (index.html) y las pruebas
 // (node --test pruebas/*.test.js). Las reglas son las de las apps FAN, Master, LiderBCI, Copec y Pagos del mes, para
-// que los números coincidan durante el mes de convivencia.
+// que los números coincidan durante el mes de convivencia, más la cuenta corriente BCH (desde la 1.14.0).
 // Datos en pablocarvallo/datos: cuentas.json (punto de partida de cada cuenta), movimientos/AAAA-MM.json (un archivo
 // por mes; los avisos del banco y de Copec llegan solos), pagos.json (pagos del mes), mesadas.json (aportes a Piti y
 // Emi) y creditos.json (créditos de consumo, hipotecario y deudas con abonos, de ingreso manual).
 
-export const VERSION = '1.13.0';
+export const VERSION = '1.14.0';
 
 /* ---------- Fechas y formatos ---------- */
 const pad = (n) => (n < 10 ? '0' : '') + n;
@@ -35,6 +35,7 @@ export const momento = (m) => m.fecha + 'T' + (m.hora || '00:00');
 export const PLANTILLAS = {
   'cuentas.json': { cuentas: [
     { id: 'fan', nombre: 'FAN', tipo: 'debito', banco: 'Banco de Chile', fuente: 'bancochile', saldo_inicial: null, terminacion: null },
+    { id: 'bch', nombre: 'BCH', tipo: 'debito', banco: 'Banco de Chile', fuente: 'bancochile', saldo_inicial: null, terminacion: null },
     { id: 'master', nombre: 'Master', tipo: 'credito', banco: 'Banco de Chile', fuente: 'bancochile', cupo: null, deuda_inicial: null, tarjetas: { 9908: 'T', 4526: 'A' },
       inicio: null, facturaciones: [], cuotas: [], proximo_cierre: null },
     { id: 'liderbci', nombre: 'LiderBCI', tipo: 'credito', fuente: null, periodo_desde: null, puntos_movimientos: [],
@@ -47,26 +48,42 @@ export const PLANTILLAS = {
 };
 export function plantilla(archivo) { return /^movimientos\//.test(archivo) ? [] : copiar(PLANTILLAS[archivo]); }
 export function cuenta(cs, id) { return ((cs && cs.cuentas) || []).find((c) => c.id === id) || null; }
-export const ORDEN = ['fan', 'master', 'liderbci', 'copec'];
+// Las cuentas, en el orden en que se muestran: las tres bancarias (con saldo) y las dos tarjetas de crédito (con deuda)
+export const ORDEN = ['fan', 'bch', 'copec', 'liderbci', 'master'];
+export const VISTAS = ['fan', 'bch', 'copec'];   // cuentas con saldo: saldo ajustado + entradas − salidas
 
 /* ---------- Movimientos ---------- */
-// Tipos: salen compra, giro, cargo, cuota (cuotas por cobrar de la Master antigua) y aporte; entran abono, devolución,
-// depósito y pago (pago de una tarjeta de crédito). En Master, una devolución es un abono, no un pago: los dos bajan la
-// deuda, pero el estado de cuenta los muestra por separado. Los avisos del banco y de Copec llegan como compra, giro o
-// devolución. Los de la cuenta «flujo» no son de ninguna cuenta: ingreso y gasto anotados a mano, y transferencia (los
-// avisos de transferencia de fondos del Banco de Chile); solo cuentan en «Ingresos y gastos del mes».
-export const SALIDAS = ['compra', 'giro', 'cargo', 'cuota', 'aporte', 'gasto', 'transferencia'];
-export const ENTRADAS = ['abono', 'devolucion', 'deposito', 'pago', 'ingreso'];
+// Tipos: salen compra, giro, cargo, cuota (cuotas por cobrar de la Master antigua), aporte, gasto, transferencia (a otra
+// persona), traspaso (a otra cuenta propia), pago_tarjeta (el pago de una tarjeta, que sale de BCH), pago_cuenta (una
+// cuenta pagada por Servipag) y credito (la cuota de un crédito que se paga desde BCH); entran abono, devolución,
+// depósito, ingreso, recibida (transferencia de otra persona) y pago (pago de una tarjeta de crédito: en Master baja la
+// deuda). En Master, una devolución es un abono, no un pago: los dos bajan la deuda, pero el estado de cuenta los
+// muestra por separado. Los avisos del banco y de Copec llegan como compra, giro, devolución, transferencia, traspaso
+// (con el depósito o abono en la cuenta de destino), recibida, pago, pago_tarjeta o pago_cuenta. Todo movimiento es de
+// una cuenta: los de la cuenta «flujo» de las versiones anteriores (ingresos y gastos anotados a mano y transferencias)
+// se leen como de BCH (normalizar).
+export const SALIDAS = ['compra', 'giro', 'cargo', 'cuota', 'aporte', 'gasto', 'transferencia', 'traspaso', 'pago_tarjeta', 'pago_cuenta', 'credito'];
+export const ENTRADAS = ['abono', 'devolucion', 'deposito', 'pago', 'ingreso', 'recibida'];
 export const signo = (m) => (ENTRADAS.includes(m.tipo) ? 1 : -1);
 export const NOMBRE_TIPO = { compra: 'Compra', giro: 'Giro en cajero', cargo: 'Cargo', cuota: 'Cuotas por cobrar', pago: 'Pago de la tarjeta', aporte: 'Aporte', abono: 'Abono', devolucion: 'Devolución', deposito: 'Depósito',
-  ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
+  ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia', traspaso: 'Traspaso', pago_tarjeta: 'Pago de tarjeta', pago_cuenta: 'Pago de cuenta', credito: 'Cuota de crédito',
+  recibida: 'Transferencia recibida' };
+// Tipos que se anotan a mano en cada cuenta (los demás llegan por aviso o desde Créditos)
 export const TIPOS_DE = {
   fan: ['compra', 'giro', 'deposito'],
+  bch: ['gasto', 'ingreso', 'transferencia'],
   master: ['compra', 'pago', 'abono', 'cargo'],
   liderbci: ['compra', 'abono', 'devolucion'],
   copec: ['compra', 'abono', 'devolucion'],
-  flujo: ['ingreso', 'gasto'],
 };
+// Los movimientos de la cuenta «flujo» de las versiones anteriores (hasta la 1.13.0) son de BCH: un ingreso o un gasto
+// anotado a mano, una transferencia, o el pago de una tarjeta que llegaba como gasto con «tarjeta». Se conserva el id.
+export function desdeFlujo(m) {
+  const x = Object.assign({}, m, { cuenta: 'bch' });
+  if (m.tipo === 'gasto' && m.tarjeta) x.tipo = 'pago_tarjeta';
+  return x;
+}
+export const normalizar = (movs) => (movs || []).map((m) => (m && m.cuenta === 'flujo' ? desdeFlujo(m) : m));
 export const mesDe = (m) => m.fecha.slice(0, 7);
 export const archivoMes = (ym) => 'movimientos/' + ym + '.json';
 // Del más nuevo al más antiguo
@@ -80,8 +97,8 @@ export function skel(key) {
 }
 
 /* ---------- Cuentas ---------- */
-// FAN y Copec: saldo = saldo ajustado + lo que entró − lo que salió desde ese momento (fecha y hora).
-// FAN sigue una sola cuenta: los avisos de otra terminación no cuentan.
+// FAN, BCH y Copec: saldo = saldo ajustado + lo que entró − lo que salió desde ese momento (fecha y hora).
+// FAN y BCH siguen una sola cuenta: los avisos de otra terminación no cuentan.
 function cuentaVista(c, movs, hoy) {
   const ym = hoy.slice(0, 7);
   const propios = movs.filter((m) => m.cuenta === c.id && !(c.terminacion && m.terminacion && m.terminacion !== c.terminacion));
@@ -322,65 +339,38 @@ function liderVista(c, movs, hoy) {
   };
 }
 
-/* ---------- Ingresos y gastos del mes ---------- */
-// Ingresos: los anotados a mano (cuenta «flujo», tipo ingreso). Gastos: lo que salió de FAN y de Copec (compras,
-// giros y cargos, menos las devoluciones de compras anuladas), más las transferencias a otras personas (avisos del
-// Banco de Chile; las que van a una cuenta propia no llegan), los pagos de tarjeta y los gastos anotados a mano. Las
-// compras con Master y LiderBCI no cuentan: son tarjetas de crédito, y lo que se gasta con ellas sale cuando se paga
-// la tarjeta. Créditos: los pagos de cuota (y abonos) de Mis créditos que suman a gasto («suma_gasto»; los que se pagan
-// por transferencia no, porque la transferencia ya cuenta). Pagos de tarjeta: los pagos de Master (tipo «pago», por aviso o a mano) y los gastos con «tarjeta» (el
-// pago en dólares de Master o el de otra tarjeta, que llegan por aviso). Los depósitos en FAN y los abonos a Copec no
-// son ingresos: son dinero que se mueve entre cuentas propias. Tampoco es gasto la transferencia a Copec (abono en
-// Copec): solo pasa dinero de la cuenta corriente al saldo de Copec; el gasto son las compras con Copec. «aCopec» dice
-// cuánto se transfirió a Copec en el mes.
-// Disponible = ingresos − gastos.
-export const FUENTES_GASTO = ['fan', 'copec', 'transferencias', 'tarjetas', 'creditos', 'otros'];
-export const esPagoTarjeta = (m) => !!m && ((m.cuenta === 'master' && m.tipo === 'pago') || (m.cuenta === 'flujo' && m.tipo === 'gasto' && !!m.tarjeta));
-export function flujoMes(cs, movs, ym, cr) {
-  const fan = cuenta(cs, 'fan') || {};
-  const delMes = movs.filter((m) => m && esFecha(m.fecha) && mesDe(m) === ym);
-  // FAN sigue una sola cuenta (su terminación), igual que su saldo
-  const deFan = delMes.filter((m) => m.cuenta === 'fan' && !(fan.terminacion && m.terminacion && m.terminacion !== fan.terminacion));
-  const neto = (l) => l.reduce((s, m) => s + (SALIDAS.includes(m.tipo) ? m.monto : m.tipo === 'devolucion' ? -m.monto : 0), 0);
-  const flujo = delMes.filter((m) => m.cuenta === 'flujo');
-  const de = (tipo) => ordenar(flujo.filter((m) => m.tipo === tipo));
-  const ingresos = de('ingreso'), transferencias = de('transferencia'), otros = de('gasto').filter((m) => !m.tarjeta);
-  const tarjetas = ordenar(delMes.filter(esPagoTarjeta));
-  const suma = (l) => l.reduce((s, m) => s + m.monto, 0);
-  const creditos = pagosCreditosMes(cr, ym);
-  const partes = { fan: neto(deFan), copec: neto(delMes.filter((m) => m.cuenta === 'copec')), transferencias: suma(transferencias), tarjetas: suma(tarjetas), creditos: suma(creditos), otros: suma(otros) };
-  const gastos = FUENTES_GASTO.reduce((s, k) => s + partes[k], 0), totalIngresos = suma(ingresos);
-  const aCopec = ordenar(delMes.filter((m) => m.cuenta === 'copec' && m.tipo === 'abono'));
-  return { ym, ingresos: totalIngresos, gastos, disponible: totalIngresos - gastos, partes, aCopec: suma(aCopec), lista: { ingresos, transferencias, tarjetas, creditos, otros, aCopec } };
+/* ---------- Disponible ---------- */
+// El primer cuadro del Resumen: lo que hay en las dos cuentas del Banco de Chile, FAN + BCH (Copec va aparte). Una cuenta
+// sin saldo de partida no suma. «definida»: alguna de las dos tiene saldo.
+export function disponible(E) {
+  const v = (id) => (E && E[id] && E[id].definida ? E[id].saldo : null);
+  const fan = v('fan'), bch = v('bch');
+  return { fan, bch, total: (fan || 0) + (bch || 0), definida: fan != null || bch != null };
 }
-// Disponible de la cuenta corriente = ingresos − gastos − saldo de FAN, con Copec como cuenta aparte: la transferencia a
-// Copec (abono en Copec) baja la cuenta corriente, y las compras con Copec no, porque se pagan con el saldo de Copec.
-// Sin saldo de FAN: null.
-export function disponibleCuentaCorriente(FL, fan) {
-  if (!FL || !fan || !fan.definida) return null;
-  return FL.disponible + (FL.partes.copec || 0) - (FL.aCopec || 0) - fan.saldo;
+// Un pago de tarjeta: el pago en Master (baja la deuda) o la salida de la cuenta con que se pagó
+export const esPagoTarjeta = (m) => !!m && ((m.cuenta === 'master' && m.tipo === 'pago') || m.tipo === 'pago_tarjeta');
+
+/* ---------- Créditos pagados desde BCH ---------- */
+// Los pagos de cuota (y abonos) de los créditos que se pagan desde BCH («paga_bch»: Hipotecario, SCO y BCH; antes
+// «suma_gasto») salen de BCH: al registrarlos en Créditos se anota también un movimiento en BCH, tipo «credito», por el
+// monto en pesos. Los que se pagan por transferencia (Flor batería, Polla) no: la transferencia ya sale de BCH con su
+// aviso. Sin el campo: sí, salvo las deudas con abonos.
+export const pagaDesdeBch = (c) => (!c ? false : c.paga_bch != null ? !!c.paga_bch : c.suma_gasto != null ? !!c.suma_gasto : c.tipo !== 'abonos');
+// El id del movimiento en BCH de un pago (clase «p», el i-ésimo de «pagos») o de un abono (clase «a») de un crédito
+export const idMovCredito = (idCredito, clase, i) => 'bch|credito|' + idCredito + '|' + clase + i;
+export function movimientoCredito(c, clase, i, { fecha, hora, monto, num }) {
+  return { id: idMovCredito(c.id, clase, i), origen: 'manual', cuenta: 'bch', tipo: 'credito', fecha, hora: esHora(hora) ? hora : '',
+    comercio: String(c.nombre + (clase === 'p' ? ' · cuota ' + num : ' · abono')).slice(0, 60), monto, credito: c.id };
 }
-// ¿El pago de este crédito suma a los gastos del mes? Lo que se eligió («suma_gasto») o, si no, sí salvo las deudas con
-// abonos.
-export const sumaAGasto = (c) => (c && c.suma_gasto != null ? !!c.suma_gasto : !!c && c.tipo !== 'abonos');
-// Monto en pesos de un pago de cuota: el anotado o, en pesos, la cuota. En UF sin monto anotado no se sabe (0).
-export const montoPagoCredito = (c, p) => (p && p.monto > 0 ? p.monto : c.moneda === 'UF' ? 0 : +c.cuota || 0);
-// Pagos de cuota y abonos de un mes de los créditos que suman a gasto (el más nuevo primero)
-export function pagosCreditosMes(cr, ym) {
-  const out = [];
-  ((cr && cr.creditos) || []).filter(sumaAGasto).forEach((c) => {
-    const previas = c.pagadas_inicial || 0;
-    (c.pagos || []).forEach((p, i) => { if (p && esFecha(p.fecha) && p.fecha.slice(0, 7) === ym) {
-      const monto = montoPagoCredito(c, p);
-      out.push({ id: c.id + '|p' + i, credito: c.id, nombre: c.nombre, tipo: 'cuota', fecha: p.fecha, monto, num: Math.min(c.plazo, previas + i + 1), sinMonto: !(monto > 0) });
-    } });
-    (c.abonos || []).forEach((a, i) => { if (a && esFecha(a.fecha) && a.fecha.slice(0, 7) === ym && a.monto > 0) out.push({ id: c.id + '|a' + i, credito: c.id, nombre: c.nombre, tipo: 'abono', fecha: a.fecha, monto: a.monto }); });
-  });
-  return out.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1));
+// El movimiento en BCH que va con un pago de Master anotado a mano (el aviso del banco trae los dos)
+export const idMovPagoMaster = (idMov) => 'bch|' + idMov;
+export function salidaPagoMaster(mov) {
+  return { id: idMovPagoMaster(mov.id), origen: 'manual', cuenta: 'bch', tipo: 'pago_tarjeta', fecha: mov.fecha, hora: mov.hora || '', comercio: 'Pago de Master', monto: mov.monto, tarjeta: 'master', de: mov.id };
 }
 
 export function estadoCuentas(cs, movs, hoy) {
   const out = {};
+  movs = normalizar(movs);
   ORDEN.forEach((id) => {
     const c = cuenta(cs, id) || cuenta(PLANTILLAS['cuentas.json'], id);
     out[id] = id === 'master' ? masterVista(c, movs, hoy) : id === 'liderbci' ? liderVista(c, movs, hoy) : cuentaVista(c, movs, hoy);
@@ -404,10 +394,10 @@ export function mesInicial(cs, hoy) {
 /* ---------- Borrar meses anteriores ---------- */
 // Borra los movimientos de los meses anteriores a «desde» (AAAA-MM, el primer mes que se queda) sin cambiar lo que se
 // ve hoy en las cuentas:
-// - FAN y Copec: todos. Si su saldo se ajustó antes, el punto de partida pasa al día 1 de «desde», con el saldo que
-//   tenía la cuenta en ese momento: el saldo de hoy es el mismo.
-// - Ingresos, gastos y transferencias (cuenta «flujo»): todos. Los aportes de Mesadas que vinieron de una
+// - FAN, BCH y Copec: todos. Si su saldo se ajustó antes, el punto de partida pasa al día 1 de «desde», con el saldo
+//   que tenía la cuenta en ese momento: el saldo de hoy es el mismo. Los aportes de Mesadas que vinieron de una
 //   transferencia se quedan en Mesadas.
+// - Los de la cuenta «flujo» de las versiones anteriores (si quedan): todos.
 // - LiderBCI: los anteriores al periodo abierto (el total por pagar y los puntos del periodo no cambian).
 // - Master: los anteriores a su inicio y los de las facturaciones cerradas que terminaron antes de «desde», que quedan
 //   con el monto facturado que informó el banco, sin detalle. Se quedan los que cuentan en el cupo utilizado, los de
@@ -418,7 +408,7 @@ export function mesInicial(cs, hoy) {
 // master-facturacion (su facturación no ha cerrado o cierra el día 1 de «desde» o después) y master-cuotas.
 export function planBorrarMeses(cs, movs, desde, hoy) {
   const corte = desde + '-01';
-  const antes = movs.filter((m) => m && esFecha(m.fecha) && m.fecha < corte);
+  const antes = normalizar(movs).filter((m) => m && esFecha(m.fecha) && m.fecha < corte);
   // Master
   const c = cuenta(cs, 'master') || {};
   const dI = c.deuda_inicial && c.deuda_inicial.fecha ? String(c.deuda_inicial.fecha).slice(0, 10) : null;
@@ -450,9 +440,9 @@ export function planBorrarMeses(cs, movs, desde, hoy) {
     porCuenta[m.cuenta] = (porCuenta[m.cuenta] || 0) + 1;
     n++;
   });
-  // FAN y Copec: el saldo de partida pasa al día 1 de «desde» si se borran movimientos que contaban en el saldo
+  // FAN, BCH y Copec: el saldo de partida pasa al día 1 de «desde» si se borran movimientos que contaban en el saldo
   const saldos = {}, previos = {};
-  ['fan', 'copec'].forEach((id) => {
+  VISTAS.forEach((id) => {
     const x = cuenta(cs, id);
     if (!x || !x.saldo_inicial || !porCuenta[id]) return;
     const v = cuentaVista(x, antes, hoy);
@@ -465,22 +455,19 @@ export function planBorrarMeses(cs, movs, desde, hoy) {
 }
 
 /* ---------- Borrar hasta una fecha ---------- */
-// En FAN, Copec, Mesadas y los gastos de «Ingresos y gastos» se eligen un día («hasta», AAAA-MM-DD) y se borran los
-// registros de ese día y de los anteriores:
-// - FAN y Copec: todos sus movimientos (en FAN, también los de otra terminación). Si su saldo se ajustó antes, el punto
-//   de partida pasa al día siguiente («corte», 00:00) con el saldo que tenía la cuenta en ese momento: el saldo de hoy
-//   no cambia. Por eso se puede borrar hasta ayer, no hasta hoy.
-// - Gastos: los de la cuenta «flujo» que suman a los gastos: anotados a mano, pagos de tarjeta que llegan como gasto
-//   (el de Master en dólares) y transferencias. Los ingresos se quedan, y también los aportes de Mesadas que vinieron
-//   de esas transferencias. No se tocan los pagos de Master (son de Master) ni los de Mis créditos.
+// En FAN, BCH, Copec y Mesadas se eligen un día («hasta», AAAA-MM-DD) y se borran los registros de ese día y de los
+// anteriores:
+// - FAN, BCH y Copec: todos sus movimientos (en FAN y BCH, también los de otra terminación). Si su saldo se ajustó
+//   antes, el punto de partida pasa al día siguiente («corte», 00:00) con el saldo que tenía la cuenta en ese momento:
+//   el saldo de hoy no cambia. Por eso se puede borrar hasta ayer, no hasta hoy. Los aportes de Mesadas que vinieron de
+//   transferencias de BCH se quedan.
 // - Mesadas: los aportes a Piti y Emi. Si un aporte vino de una transferencia, la transferencia queda como «no es
 //   mesada», para que no se vuelva a anotar.
 // Devuelve { que, hasta, corte, n, salidas, entradas, primera, ultima, partes (cuántos de cada clase), ids: { archivo:
 // [id] }, aportes: [id], noMesada: [id del movimiento], saldo (nuevo saldo de partida o null), previo }.
-export const BORRAR_HASTA = ['fan', 'copec', 'mesadas', 'gastos'];
-export const esGastoFlujo = (m) => !!m && m.cuenta === 'flujo' && (m.tipo === 'gasto' || m.tipo === 'transferencia');
-// El último día que se puede elegir: ayer en FAN y Copec (su saldo de partida pasa al día siguiente), hoy en el resto
-export const maxBorrarHasta = (que, hoy) => (que === 'fan' || que === 'copec' ? sumarDias(hoy, -1) : hoy);
+export const BORRAR_HASTA = ['fan', 'bch', 'copec', 'mesadas'];
+// El último día que se puede elegir: ayer en FAN, BCH y Copec (su saldo de partida pasa al día siguiente), hoy en Mesadas
+export const maxBorrarHasta = (que, hoy) => (VISTAS.includes(que) ? sumarDias(hoy, -1) : hoy);
 export function planBorrarHasta(cs, movs, md, que, hasta, hoy) {
   const out = { que, hasta, corte: esFecha(hasta) ? sumarDias(hasta, 1) : null, n: 0, salidas: 0, entradas: 0, primera: null, ultima: null, partes: {},
     ids: {}, aportes: [], noMesada: [], saldo: null, previo: null };
@@ -501,16 +488,14 @@ export function planBorrarHasta(cs, movs, md, que, hasta, hoy) {
     });
     return out;
   }
-  const antes = movs.filter((m) => m && esFecha(m.fecha) && m.fecha <= hasta);
-  const es = que === 'gastos' ? esGastoFlujo : (m) => m.cuenta === que;
-  const parte = (m) => (que !== 'gastos' ? m.tipo : m.tipo === 'transferencia' ? 'transferencias' : m.tarjeta ? 'tarjetas' : 'otros');
-  antes.filter(es).forEach((m) => {
+  const antes = normalizar(movs).filter((m) => m && esFecha(m.fecha) && m.fecha <= hasta);
+  antes.filter((m) => m.cuenta === que).forEach((m) => {
     const a = archivoMes(mesDe(m));
     (out.ids[a] = out.ids[a] || []).push(m.id);
-    contar(m.fecha, +m.monto || 0, signo(m) < 0, parte(m));
+    contar(m.fecha, +m.monto || 0, signo(m) < 0, m.tipo);
   });
-  // FAN y Copec: el saldo de partida pasa al día siguiente a «hasta» si era anterior (con el saldo de ese momento)
-  const x = que === 'fan' || que === 'copec' ? cuenta(cs, que) : null;
+  // FAN, BCH y Copec: el saldo de partida pasa al día siguiente a «hasta» si era anterior (con el saldo de ese momento)
+  const x = cuenta(cs, que);
   if (x && x.saldo_inicial && out.n) {
     const v = cuentaVista(x, antes, hoy);
     if (v.desde && v.desde < out.corte + 'T00:00') {
@@ -548,13 +533,13 @@ export function estadoMesadas(md, hoy) {
 }
 
 /* ---------- Mesadas por transferencia ---------- */
-// Las transferencias a una hija son mesadas: aportes con origen «transferencia» y el id del movimiento (mov). Como gasto
-// cuentan una sola vez, en «Ingresos y gastos» (las Mesadas no se suman a los gastos); aquí solo dicen cuánto recibe
-// cada hija. En mesadas.json, «destinatarios» recuerda de quién es cada destinatario ({ CLAVE: { nombre, hija } }, con
+// Las transferencias a una hija son mesadas: aportes con origen «transferencia» y el id del movimiento (mov). La
+// transferencia ya sale de su cuenta (BCH o FAN); aquí solo dice cuánto recibe cada hija. En mesadas.json, «destinatarios» recuerda de quién es cada destinatario ({ CLAVE: { nombre, hija } }, con
 // hija '' si no es mesada) y «no_mesada» guarda las transferencias que no son mesada aunque el destinatario sí lo sea
 // (se eliminó su aporte), para no volver a agregarlas.
 export const claveDestinatario = (nombre) => String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '');
-export const esTransferencia = (m) => !!m && m.cuenta === 'flujo' && m.tipo === 'transferencia';
+// Una transferencia a otra persona, de cualquier cuenta (no un traspaso entre cuentas propias)
+export const esTransferencia = (m) => !!m && m.tipo === 'transferencia' && m.cuenta !== 'master' && m.cuenta !== 'liderbci';
 // Transferencias a Josefina o Emilia (las hijas): no todas son mesada, así que se pregunta por cada una (null) y no se
 // recuerda nada para la persona; la respuesta queda en su aporte o en «no_mesada». Las demás no son mesada, sin
 // preguntar, salvo que a ese destinatario se le haya asignado una hija a mano («Recordar»).
@@ -621,7 +606,7 @@ export const montoCredito = (v, c) => (c.moneda === 'UF' ? ufTxt(v) : pesos(v));
 /* ---------- Avisos ---------- */
 export function avisos(E, P, hoy) {
   const out = [];
-  ['fan', 'copec'].forEach((id) => { if (E[id].definida && E[id].saldo < 0) out.push({ tono: 'neg', peso: 0, ir: id, texto: 'El saldo de ' + E[id].nombre + ' está en negativo' }); });
+  VISTAS.forEach((id) => { if (E[id].definida && E[id].saldo < 0) out.push({ tono: 'neg', peso: 0, ir: id, texto: 'El saldo de ' + E[id].nombre + ' está en negativo' }); });
   const m = E.master;
   if (m.disponible != null && m.cupo && m.disponible < m.cupo * 0.1) out.push({ tono: m.disponible < 0 ? 'neg' : 'aviso', peso: 1, ir: 'master', texto: 'A Master le queda poco cupo: ' + pesos(m.disponible) });
   // Pago de la tarjeta: desde 7 días antes de la fecha límite, si falta pagar
@@ -645,12 +630,12 @@ export function avisos(E, P, hoy) {
 }
 
 /* ---------- Pegar un aviso ---------- */
-// En FAN, Master y Copec se puede pegar el texto de un correo de aviso. La app no lo lee: lo envía a domesticas-api
-// (/api/aviso) igual que Atajos, y la tarea «Leer avisos» de pablocarvallo/datos lo convierte en movimiento con el
-// lector único (mismo id que si hubiera llegado el correo). Aquí solo se decide la fuente y se sacan las fechas y
-// montos del texto, para saber qué meses revisar y reconocer un movimiento que ya estaba anotado.
-export const CUENTAS_AVISO = ['fan', 'master', 'copec'];
-const FUENTE_DE = { fan: 'bancochile', master: 'bancochile', copec: 'copec' };
+// En FAN, BCH, Master y Copec se puede pegar el texto de un correo de aviso. La app no lo lee: lo envía a
+// domesticas-api (/api/aviso) igual que Atajos, y la tarea «Leer avisos» de pablocarvallo/datos lo convierte en
+// movimiento con el lector único (mismo id que si hubiera llegado el correo). Aquí solo se decide la fuente y se sacan
+// las fechas y montos del texto, para saber qué meses revisar y reconocer un movimiento que ya estaba anotado.
+export const CUENTAS_AVISO = ['fan', 'bch', 'master', 'copec'];
+const FUENTE_DE = { fan: 'bancochile', bch: 'bancochile', master: 'bancochile', copec: 'copec' };
 // Primero el Banco de Chile: una compra de FAN o de Master puede tener a Copec como comercio
 export function fuenteAviso(texto, cuenta) {
   const t = plano(texto);
@@ -677,10 +662,10 @@ export function datosAviso(texto, hoy) {
 }
 // Un aviso trae al menos una fecha y un monto
 export const pareceAviso = (info) => !!info && info.fechas.length > 0 && info.montos.length > 0;
-// Movimientos de FAN, Master, Copec o transferencias con la fecha y el monto de un aviso (ya anotados)
+// Movimientos de FAN, BCH, Master o Copec con la fecha y el monto de un aviso (ya anotados)
 export function coincidenAviso(movs, info) {
   if (!pareceAviso(info)) return [];
-  return ordenar((movs || []).filter((m) => (CUENTAS_AVISO.includes(m.cuenta) || m.cuenta === 'flujo') && info.fechas.includes(m.fecha) && info.montos.includes(m.monto)));
+  return ordenar(normalizar(movs).filter((m) => CUENTAS_AVISO.includes(m.cuenta) && info.fechas.includes(m.fecha) && info.montos.includes(m.monto)));
 }
 // Los movimientos que aparecieron después de enviar el aviso (los ids de antes no cuentan)
 export function movimientosNuevos(antes, movs) {
